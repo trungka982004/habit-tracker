@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f7f2" />
+  <title>Habitual — Make every day count</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="habit-filter.css" />
+  <link rel="stylesheet" href="pages.css?v=2" />
+  <link rel="stylesheet" href="schedule.css" />
+  <link rel="stylesheet" href="insights.css?v=6" />
+  <link rel="stylesheet" href="workspaces.css?v=2" />
+  <link rel="stylesheet" href="settings.css?v=2" />
+  <link rel="stylesheet" href="profile-settings.css" />
+  <link rel="stylesheet" href="check-states.css" />
+  <link rel="stylesheet" href="add-habit.css?v=2" />
+  <link rel="stylesheet" href="motion.css" />
+  <link rel="stylesheet" href="profile-menu.css" />
+  <link rel="stylesheet" href="palette.css" />
+  <link rel="stylesheet" href="typography.css" />
+  <link rel="stylesheet" href="settings-pro.css?v=2" />
+  <link rel="stylesheet" href="journal-pro.css?v=2" />
+  <link rel="stylesheet" href="sidebar.css?v=2" />
+  <script src="display-preferences.js?v=1"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <a class="brand" href="#" aria-label="Habitual home"><span class="brand-mark">h.</span><span>habitual</span></a>
+        <button class="sidebar-collapse-btn" id="sidebar-collapse-btn" type="button" aria-label="Close sidebar" title="Đóng thanh điều hướng (Ctrl+B)">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="9" y1="3" x2="9" y2="21"></line>
+            <polyline points="15 9 12 12 15 15"></polyline>
+          </svg>
+        </button>
+      </div>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-item active" href="#overview" data-page="overview"><span class="nav-icon">◷</span> Overview</a>
+        <a class="nav-item" href="#habits" data-page="habits"><span class="nav-icon">▦</span> My habits <span class="nav-count" id="habit-count">5</span></a>
+        <a class="nav-item" href="#insights" data-page="insights"><span class="nav-icon">↗</span> Insights</a>
+        <a class="nav-item" href="#journal" data-page="journal"><span class="nav-icon">▤</span> Journal</a>
+        <a class="nav-item" href="#settings" data-page="settings"><span class="nav-icon">⚙</span> Settings</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="upgrade-card" id="upgrade-card">
+          <button class="upgrade-card-close" id="dismiss-upgrade-card" type="button" aria-label="Dismiss Pro plan card" title="Tắt khung Pro plan">
+            <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <div class="upgrade-spark">✳</div>
+          <strong>A little more focus</strong>
+          <p>Unlock deeper insights and build your best routine yet.</p>
+          <button id="upgrade-button" type="button">Explore Pro <span>→</span></button>
+        </div>
+        <div class="profile"><span class="avatar profile-initials">A</span><span class="profile-meta"><strong class="profile-name">Alex Morgan</strong><small>Free plan</small></span><div class="profile-menu-wrap"><button class="profile-menu" id="profile-menu-button" aria-label="Profile menu" aria-haspopup="menu" aria-expanded="false">···</button><div class="profile-popover" id="profile-popover" role="menu" aria-label="Profile shortcuts" hidden><div class="profile-popover-label">YOUR ACCOUNT</div><button type="button" role="menuitem" id="profile-settings"><span class="profile-action-icon">⚙</span><span><strong>Settings</strong><small>Workspace and preferences</small></span><span class="profile-action-arrow">→</span></button><button type="button" role="menuitem" id="profile-new-workspace"><span class="profile-action-icon">＋</span><span><strong>New workspace</strong><small>Start a fresh space</small></span><span class="profile-action-arrow">→</span></button><button type="button" role="menuitem" id="profile-export"><span class="profile-action-icon">↓</span><span><strong>Export workspace</strong><small>Download a JSON backup</small></span><span class="profile-action-arrow">→</span></button><div class="profile-popover-divider"></div><button type="button" role="menuitem" id="profile-theme"><span class="profile-action-icon" id="profile-theme-icon">☾</span><span><strong id="profile-theme-label">Use dark appearance</strong><small>Change this workspace’s theme</small></span><span class="profile-action-arrow">→</span></button><button type="button" role="menuitem" id="profile-signout"><span class="profile-action-icon">↗</span><span><strong>Sign out</strong><small>End this session</small></span><span class="profile-action-arrow">→</span></button></div></div></div>
+      </div>
+    </aside>
+    <main class="main-content" id="today">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle-btn" id="sidebar-toggle-btn" type="button" aria-label="Toggle sidebar" title="Mở / Đóng thanh điều hướng (Ctrl+B)">
+            <svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+            </svg>
+          </button>
+          <div class="breadcrumb">
+            <div class="workspace-dropdown-wrap" id="workspace-dropdown-wrap">
+              <button class="workspace-dropdown-trigger" id="workspace-dropdown-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" title="Switch workspace">
+                <span class="workspace-current-icon" id="workspace-current-icon">P</span>
+                <span class="workspace-current-name" id="workspace-current-name">Personal</span>
+                <svg class="workspace-chevron" viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="workspace-popover" id="workspace-popover" role="listbox" aria-label="Workspaces" hidden>
+                <div class="workspace-popover-header">
+                  <span>WORKSPACES</span>
+                  <span class="workspace-count" id="workspace-popover-count">1</span>
+                </div>
+                <div class="workspace-popover-list" id="workspace-popover-list"></div>
+                <div class="workspace-popover-footer">
+                  <button type="button" class="workspace-popover-add" id="workspace-popover-add">
+                    <span class="add-icon">＋</span>
+                    <span>New workspace</span>
+                  </button>
+                </div>
+              </div>
+              <select id="workspace-select" aria-label="Switch workspace" style="display: none;"></select>
+            </div>
+            <span>/</span>
+            <b id="page-breadcrumb">Overview</b>
+          </div>
+        </div>
+        <div class="topbar-right"><button class="workspace-add" id="create-workspace" aria-label="Create workspace" title="Create workspace">＋</button><button class="icon-button" aria-label="Notifications">♧<i></i></button><span class="top-date" id="top-date"></span><span class="sync-status" id="mongo-sync-status" role="status" aria-live="polite">Connecting…</span><button class="mobile-avatar profile-initials">A</button></div>
+      </header>
+      <div class="content-wrap">
+        <section class="page-view active" data-view="overview">
+        <section class="welcome-row"><div><div class="eyebrow" id="today-label">MONDAY, OCTOBER 4</div><h1>A fresh start, <span>Alex</span> <span class="wave">✳</span></h1><p class="subtitle">Small steps, repeated daily, lead to remarkable change.</p></div><button class="date-button" id="date-button"><span>▦</span> Today <span class="chevron">⌄</span></button></section>
+        <section class="stats-grid" aria-label="Your progress">
+          <article class="stat-card"><div class="stat-head"><span>Daily progress</span><span class="stat-icon mint-icon">◔</span></div><div class="stat-main"><strong id="progress-stat">0<span>/5</span></strong><div class="mini-ring" id="mini-ring"><span>0%</span></div></div><div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div><p id="progress-note">A good day starts with one win.</p></article>
+          <article class="stat-card"><div class="stat-head"><span>Best current streak</span><span class="stat-icon peach-icon">♨</span></div><div class="stat-main"><strong class="streak-card-value">0 <small>days</small></strong><span class="trend positive">one day at a time</span></div><div class="streak-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p>Show up today and start a new streak.</p></article>
+          <article class="stat-card week-stat"><div class="stat-head"><span>This week</span><span class="stat-icon lilac-icon">▥</span></div><div class="week-bars" id="week-bars"></div><div class="week-labels"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><p><strong>0%</strong> completion rate <span class="trend positive">this week</span></p></article>
+        </section>
+        <section class="habits-section"><div class="section-heading"><div><h2>Your daily habits</h2><p>Newest habits first, followed by the nearest due time.</p></div><div class="habit-actions"><div class="habit-filter-wrap"><button class="habit-filter-button" id="overview-filter-button" type="button" aria-label="Filter habits" aria-controls="overview-filter-menu" aria-expanded="false" title="Filter and sort habits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /></svg><span class="filter-count" id="overview-filter-count" hidden></span></button><div class="habit-filter-menu" id="overview-filter-menu" role="region" aria-label="Habit filters" hidden><div class="filter-menu-heading">Filter habits</div><label class="filter-menu-field">Category<select id="overview-category-filter"><option value="all">All categories</option><option value="wellness">Wellness</option><option value="mindfulness">Mindfulness</option><option value="learning">Learning</option><option value="fitness">Fitness</option><option value="lifestyle">Lifestyle</option></select></label><label class="filter-menu-field">Completion<select id="overview-status-filter"><option value="all">All habits</option><option value="pending">Not completed</option><option value="completed">Completed</option></select></label><label class="filter-menu-field">Sort by<select id="overview-sort-filter"><option value="newest">Newest first</option><option value="deadline">Nearest due time</option></select></label><button class="filter-reset" id="overview-filter-reset" type="button">Clear filters</button></div></div><button class="add-button" id="add-habit"><span>＋</span> Add habit</button></div></div>
+          <div class="habit-list" id="habit-list"></div>
+          <div id="recovery-message" aria-live="polite"></div>
+        </section>
+        <section class="bottom-grid"><article class="quote-card"><div class="quote-icon">“</div><blockquote>We are what we repeatedly do. Excellence, then, is not an act, but a habit.</blockquote><div class="quote-credit"><span></span> WILL DURANT</div><div class="quote-orb orb-one"></div><div class="quote-orb orb-two"></div></article><article class="goal-card" id="overview-goal-card"></article></section>
+        <footer>Made for your next small win <span>✳</span></footer>
+        </section>
+        <section class="page-view" data-view="habits">
+          <div class="page-heading"><div><div class="eyebrow">YOUR ROUTINE, YOUR PACE</div><h1>My habits</h1><p class="subtitle">Make space for the things that make you feel like you.</p></div><div class="habit-actions"><button class="template-button" id="open-routine-templates" type="button"><span aria-hidden="true">✦</span> Explore routines</button><button class="add-button" id="add-habit-page"><span>＋</span> Add habit</button></div></div>
+          <div class="management-stats" id="management-stats"></div>
+          <section class="routine-stack-section"><div class="routine-stack-heading"><div><h2>Your routine stacks</h2><p>Save a group of habits and reuse it whenever you want.</p></div><button class="template-button" id="create-routine-stack" type="button">＋ Save a routine</button></div><div class="routine-stack-list" id="routine-stack-list"></div></section>
+          <div class="panel-card habit-manager"><div class="panel-heading"><div><h2>Your routine</h2><p>Manage the small things that add up.</p></div><label class="select-wrap">Category <select id="habit-filter"><option value="all">All habits</option><option value="wellness">Wellness</option><option value="mindfulness">Mindfulness</option><option value="learning">Learning</option><option value="fitness">Fitness</option><option value="lifestyle">Lifestyle</option></select></label></div><div class="managed-habits" id="managed-habits"></div></div>
+          <div class="soft-note"><span>✳</span><p><strong>Start smaller than you think.</strong> A habit that's easy to repeat is a habit that has room to grow.</p></div>
+        </section>
+        <section class="page-view" data-view="insights">
+          <div class="page-heading"><div><div class="eyebrow">NOTICE YOUR PROGRESS</div><h1>Your insights</h1><p class="subtitle">Every check-in is a little proof that you're showing up.</p></div><span class="range-pill">LAST 7 DAYS <span>⌄</span></span></div>
+          <div class="insight-summary" id="insight-summary"></div>
+          <section class="engine-section"><div class="panel-heading"><div><h2>Small wins to celebrate</h2><p>Milestones earned from your own check-in history.</p></div></div><div class="retention-milestones" id="retention-milestones"></div></section>
+          <div class="insight-grid"><article class="panel-card chart-panel"><div class="panel-heading"><div><h2>Your rhythm</h2><p>Habits completed each day this week.</p></div><span class="chart-key"><i></i> Completed</span></div><div class="chart-area" id="insight-chart"></div></article><article class="panel-card category-panel"><div class="panel-heading"><div><h2>By category</h2><p>Where your energy is going.</p></div></div><div id="category-breakdown"></div></article></div>
+          <article class="panel-card consistency-panel"><div class="panel-heading"><div><h2>Consistency map</h2><p>A view of your check-ins over the last four weeks.</p></div><span class="map-legend">Less <i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i> More</span></div><div class="consistency-map" id="consistency-map"></div><div class="map-footnote"><span id="active-days">0 active days</span><span>Keep collecting small wins.</span></div></article>
+          <section class="engine-section"><div class="panel-heading"><div><h2>Your goals</h2><p>Progress you can build with or without linked habits.</p></div><button class="add-button" id="add-goal">＋ Add goal</button></div><div class="goals-list" id="goals-list"></div></section>
+          <section class="engine-section" id="weekly-review-section"><div class="panel-heading"><div><h2>Weekly review</h2><p>A clear look at the week ending today.</p></div></div><div class="weekly-review" id="weekly-review"></div></section>
+          <section class="engine-section"><div class="panel-heading"><div><h2>Habit performance</h2><p>Completion, streaks, and strongest days from your history.</p></div></div><div class="habit-analytics" id="habit-analytics"></div></section>
+        </section>
+        <section class="page-view" data-view="journal">
+          <div class="page-heading journal-hero">
+            <div class="journal-hero-title">
+              <div class="eyebrow">A MOMENT FOR YOURSELF</div>
+              <h1>Your journal</h1>
+              <p class="subtitle">Make a little room to notice how today felt.</p>
+            </div>
+            <div class="journal-stats-ribbon">
+              <div class="journal-stat-pill" id="journal-streak-pill" title="Current journal streak"><span class="pill-icon" aria-hidden="true">♨</span><span><strong id="journal-streak-count">0</strong> <small>day streak</small></span></div>
+              <div class="journal-stat-pill" id="journal-total-pill"><span class="pill-icon" aria-hidden="true">▤</span><span><strong id="journal-total-count">0</strong> <small>reflections</small></span></div>
+              <div class="journal-stat-pill" id="journal-top-mood-pill"><span class="pill-icon" aria-hidden="true">☀</span><span><strong id="journal-top-mood">No mood yet</strong></span></div>
+            </div>
+          </div>
+
+          <div class="journal-studio-grid">
+            <div class="journal-compose-card" id="journal-compose-card">
+              <div class="compose-header">
+                <div class="compose-date-badge">
+                  <span class="compose-date-icon" id="compose-date-icon" aria-hidden="true">☀</span>
+                  <div class="compose-date-meta">
+                    <strong id="journal-date">Today</strong>
+                    <small id="compose-date-sub">Daily reflection</small>
+                  </div>
+                </div>
+                <span class="compose-status-badge" id="compose-status-badge">Ready to write</span>
+              </div>
+
+              <div class="compose-mood-row">
+                <div class="compose-mood-label">
+                  <span>How does today feel?</span>
+                  <span id="selected-mood-desc"><span id="selected-mood">No mood selected</span></span>
+                </div>
+                <div class="compose-mood-options" role="radiogroup" aria-label="Choose your mood today">
+                  <button type="button" class="mood-option-btn" data-mood="Great" aria-label="Great"><span class="mood-emoji">☀</span> <span>Great</span></button>
+                  <button type="button" class="mood-option-btn" data-mood="Good" aria-label="Good"><span class="mood-emoji">☺</span> <span>Good</span></button>
+                  <button type="button" class="mood-option-btn" data-mood="Okay" aria-label="Okay"><span class="mood-emoji">◡</span> <span>Okay</span></button>
+                  <button type="button" class="mood-option-btn" data-mood="Low" aria-label="Low"><span class="mood-emoji">☁</span> <span>Low</span></button>
+                </div>
+              </div>
+
+              <div class="compose-starters-wrap">
+                <span class="starters-title">QUICK PROMPTS</span>
+                <div class="starters-list">
+                  <button type="button" class="starter-chip" data-starter="3 things I'm grateful for today:&#10;1. &#10;2. &#10;3. ">✦ 3 Grateful things</button>
+                  <button type="button" class="starter-chip" data-starter="A small win today was: ">✦ Small victory</button>
+                  <button type="button" class="starter-chip" data-starter="What brought me energy or peace today: ">✦ Moment of joy</button>
+                  <button type="button" class="starter-chip" data-starter="Something I am learning to let go of: ">✦ Letting go</button>
+                </div>
+              </div>
+
+              <div class="compose-input-wrap">
+                <textarea id="journal-note" placeholder="Write a few lines about your day, a win, or something you want to remember…" maxlength="1200" aria-label="Your reflection text"></textarea>
+                <div class="compose-bottom-bar">
+                  <div class="compose-meta-counters">
+                    <span id="journal-word-count">0 words</span>
+                    <span>·</span>
+                    <span id="journal-char-count">0/1200</span>
+                  </div>
+                  <div class="compose-actions">
+                    <button type="button" class="compose-cancel-btn" id="compose-cancel-btn" hidden>Cancel edit</button>
+                    <button type="button" class="save-entry" id="save-entry">Save reflection <span aria-hidden="true">→</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <aside class="journal-prompt-card" id="journal-prompt-card">
+              <div class="prompt-card-top">
+                <span class="prompt-badge">✳ INSPIRATION</span>
+                <button type="button" class="prompt-shuffle-btn" id="prompt-shuffle-btn" title="Get another prompt" aria-label="Shuffle prompt">↺</button>
+              </div>
+              <div class="prompt-body">
+                <span class="prompt-category-tag" id="prompt-category">GRATITUDE & REFLECTION</span>
+                <p class="prompt-card-text" id="prompt-question">What’s one small thing you did for yourself today?</p>
+                <p class="prompt-card-hint" id="prompt-hint">You don’t need the perfect words. Just start where you are.</p>
+              </div>
+              <div class="prompt-card-foot">
+                <button type="button" class="prompt-use-btn" id="prompt-use-btn">✍ Write about this</button>
+              </div>
+              <div class="prompt-decor-mark" aria-hidden="true">“</div>
+            </aside>
+          </div>
+
+          <div class="journal-history-section">
+            <div class="history-toolbar">
+              <div class="history-heading-wrap">
+                <h2>Past reflections</h2>
+                <p id="journal-count">0 entries</p>
+              </div>
+              <div class="history-filter-controls">
+                <label class="history-search-wrap" for="journal-search-input">
+                  <span class="history-search-icon" aria-hidden="true">⌕</span>
+                  <input type="search" class="history-search-input" id="journal-search-input" placeholder="Search reflections…" autocomplete="off" aria-label="Search reflections">
+                </label>
+                <div class="history-mood-pills" role="radiogroup" aria-label="Filter reflections by mood">
+                  <button type="button" class="mood-filter-tab active" data-filter-mood="all">All</button>
+                  <button type="button" class="mood-filter-tab" data-filter-mood="Great">☀ Great</button>
+                  <button type="button" class="mood-filter-tab" data-filter-mood="Good">☺ Good</button>
+                  <button type="button" class="mood-filter-tab" data-filter-mood="Okay">◡ Okay</button>
+                  <button type="button" class="mood-filter-tab" data-filter-mood="Low">☁ Low</button>
+                </div>
+              </div>
+            </div>
+            <div class="journal-timeline" id="journal-entries"></div>
+          </div>
+        </section>
+        <section class="page-view" data-view="settings">
+          <div class="page-heading settings-hero">
+            <div><div class="eyebrow">MAKE HABITUAL YOURS</div><h1>Settings</h1><p class="subtitle">Set up your space to support the way you like to work.</p></div>
+            <div class="settings-hero-tools">
+              <span class="settings-save-state" id="settings-save-state" role="status" aria-live="polite">All changes saved</span>
+              <label class="settings-search" for="settings-search"><span class="settings-search-icon" aria-hidden="true">⌕</span><input id="settings-search" type="search" placeholder="Search settings" autocomplete="off" aria-label="Search settings"><kbd aria-hidden="true">/</kbd></label>
+            </div>
+          </div>
+          <div class="settings-layout" id="settings-layout">
+            <nav class="settings-tabs" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+              <div class="settings-nav-label">ACCOUNT</div>
+              <button class="settings-tab" role="tab" id="settings-tab-profile" aria-controls="settings-panel-profile" aria-selected="false" tabindex="-1" data-settings-tab="profile"><span class="settings-tab-icon" aria-hidden="true">☺</span><span class="settings-tab-text"><strong>Profile</strong><small>Name and email</small></span></button>
+              <button class="settings-tab active" role="tab" id="settings-tab-general" aria-controls="settings-panel-general" aria-selected="true" data-settings-tab="general"><span class="settings-tab-icon" aria-hidden="true">⌂</span><span class="settings-tab-text"><strong>Workspace</strong><small>Name, start page, spaces</small></span></button>
+              <div class="settings-nav-label">EXPERIENCE</div>
+              <button class="settings-tab" role="tab" id="settings-tab-appearance" aria-controls="settings-panel-appearance" aria-selected="false" tabindex="-1" data-settings-tab="appearance"><span class="settings-tab-icon" aria-hidden="true">◐</span><span class="settings-tab-text"><strong>Appearance</strong><small>Theme, color and size</small></span></button>
+              <button class="settings-tab" role="tab" id="settings-tab-dashboard" aria-controls="settings-panel-dashboard" aria-selected="false" tabindex="-1" data-settings-tab="dashboard"><span class="settings-tab-icon" aria-hidden="true">▦</span><span class="settings-tab-text"><strong>Display</strong><small>Choose what you see</small></span></button>
+              <button class="settings-tab" role="tab" id="settings-tab-reminders" aria-controls="settings-panel-reminders" aria-selected="false" tabindex="-1" data-settings-tab="reminders"><span class="settings-tab-icon" aria-hidden="true">◷</span><span class="settings-tab-text"><strong>Reminders</strong><small>Alerts and quiet hours</small></span></button>
+              <div class="settings-nav-label">DATA</div>
+              <button class="settings-tab" role="tab" id="settings-tab-data" aria-controls="settings-panel-data" aria-selected="false" tabindex="-1" data-settings-tab="data"><span class="settings-tab-icon" aria-hidden="true">▤</span><span class="settings-tab-text"><strong>Data</strong><small>Backup and restore</small></span></button>
+            </nav>
+            <div class="settings-panels" id="settings-panels">
+              <div class="settings-search-empty" id="settings-search-empty" hidden><span aria-hidden="true">⌕</span><strong>No settings match “<b id="settings-search-term"></b>”</strong><p>Try a different word, like “theme”, “reminder” or “backup”.</p></div>
+
+              <section class="settings-panel" id="settings-panel-profile" role="tabpanel" aria-labelledby="settings-tab-profile" data-settings-panel="profile">
+                <div class="settings-section-heading"><div><h2>Your profile</h2><p>Update the details shown across Habitual.</p></div><span class="settings-icon" aria-hidden="true">☺</span></div>
+                <div class="profile-hero setting-item" data-keywords="avatar initials account"><span class="profile-preview-avatar" id="profile-preview-initials">AM</span><span class="profile-hero-text"><strong id="profile-preview-name">Alex Morgan</strong><small id="profile-preview-email">Add an email address</small><span class="profile-hero-chips"><span class="profile-chip" id="profile-workspace-count">1 workspace</span><span class="profile-chip" id="profile-habit-count">0 habits</span></span></span><span class="profile-preview-tag">PERSONAL</span></div>
+                <form id="profile-form" class="settings-group" novalidate>
+                  <div class="settings-group-title">Personal details</div>
+                  <div class="settings-form-grid">
+                    <div class="settings-field profile-field setting-item" data-keywords="name display"><label for="profile-name-setting">Display name</label><input class="profile-field-input" id="profile-name-setting" name="name" maxlength="80" autocomplete="name" required><small>Shown in your greeting and profile shortcut.</small></div>
+                    <div class="settings-field profile-field setting-item" data-keywords="email mail address"><label for="profile-email-setting">Email address</label><input class="profile-field-input" id="profile-email-setting" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com"><small>Optional. Used for your profile information only.</small></div>
+                  </div>
+                  <div class="settings-form-footer"><p><span class="sync-dot" aria-hidden="true"></span>Profile details sync to MongoDB across your workspaces.</p><button class="settings-save settings-primary profile-save" id="save-profile" type="submit">Save profile <span aria-hidden="true">→</span></button></div>
+                </form>
+              </section>
+
+              <section class="settings-panel active" id="settings-panel-general" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-panel="general">
+                <div class="settings-section-heading"><div><h2>Workspace</h2><p>Give this space a name that feels right and choose where it opens.</p></div><span class="settings-icon" aria-hidden="true">⌂</span></div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Workspace details</div>
+                  <div class="settings-field setting-item" data-keywords="rename workspace title"><label for="workspace-name-setting">Workspace name</label><div class="settings-input-row"><input id="workspace-name-setting" maxlength="28" autocomplete="off"><button class="settings-save settings-primary" id="save-workspace-name" type="button">Save name</button></div><small>Your habits and journal stay grouped in this workspace. <span id="workspace-name-counter" class="settings-counter">0/28</span></small></div>
+                  <label class="preference-row setting-item" for="start-page-setting" data-keywords="home default open landing"><span class="row-text"><strong>Start page</strong><small>Open Habitual on the page you use most.</small></span><select id="start-page-setting"><option value="overview">Overview</option><option value="habits">My habits</option><option value="insights">Insights</option><option value="journal">Journal</option></select></label>
+                </div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Your workspaces <button class="settings-link-button" id="settings-new-workspace" type="button">＋ New workspace</button></div>
+                  <div class="workspace-list setting-item" id="settings-workspace-list" data-keywords="switch workspaces spaces new"></div>
+                </div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Account</div>
+                  <div class="settings-account setting-item" data-keywords="account sign out logout"><span class="account-avatar">A</span><div><strong>Local account</strong><small>Your profile is shared across your workspaces.</small></div><button class="settings-save" id="settings-signout" type="button">Sign out <span aria-hidden="true">↗</span></button></div>
+                </div>
+              </section>
+
+              <section class="settings-panel" id="settings-panel-appearance" role="tabpanel" aria-labelledby="settings-tab-appearance" data-settings-panel="appearance">
+                <div class="settings-section-heading"><div><h2>Appearance</h2><p>Make Habitual look and feel the way you like.</p></div><span class="settings-icon" aria-hidden="true">◐</span></div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Theme <small>Light and dark are saved per workspace</small></div>
+                  <div class="theme-options setting-item" role="radiogroup" aria-label="Theme" data-keywords="theme dark light mode system appearance night">
+                    <label class="theme-option"><input type="radio" name="theme-mode" value="light" id="theme-mode-light"><span class="theme-preview theme-preview-light" aria-hidden="true"><i class="tp-side"></i><i class="tp-bar"></i><i class="tp-card"></i><i class="tp-card short"></i></span><span class="theme-option-label"><strong>Light</strong><small>Bright and calm</small></span><span class="theme-check" aria-hidden="true">✓</span></label>
+                    <label class="theme-option"><input type="radio" name="theme-mode" value="dark" id="theme-mode-dark"><span class="theme-preview theme-preview-dark" aria-hidden="true"><i class="tp-side"></i><i class="tp-bar"></i><i class="tp-card"></i><i class="tp-card short"></i></span><span class="theme-option-label"><strong>Dark</strong><small>Easy on the eyes</small></span><span class="theme-check" aria-hidden="true">✓</span></label>
+                    <label class="theme-option"><input type="radio" name="theme-mode" value="system" id="theme-mode-system"><span class="theme-preview theme-preview-system" aria-hidden="true"><i class="tp-side"></i><i class="tp-bar"></i><i class="tp-card"></i><i class="tp-card short"></i></span><span class="theme-option-label"><strong>System</strong><small>Match this device</small></span><span class="theme-check" aria-hidden="true">✓</span></label>
+                  </div>
+                </div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Accent color <small>Saved on this device</small></div>
+                  <div class="accent-options setting-item" role="radiogroup" aria-label="Accent color" data-keywords="accent color colour palette tint">
+                    <label class="accent-option" style="--swatch:#758b69"><input type="radio" name="accent" value="sage"><span class="accent-dot" aria-hidden="true"></span>Sage</label>
+                    <label class="accent-option" style="--swatch:#4f8a9c"><input type="radio" name="accent" value="ocean"><span class="accent-dot" aria-hidden="true"></span>Ocean</label>
+                    <label class="accent-option" style="--swatch:#8a6fa8"><input type="radio" name="accent" value="plum"><span class="accent-dot" aria-hidden="true"></span>Plum</label>
+                    <label class="accent-option" style="--swatch:#c07a5a"><input type="radio" name="accent" value="clay"><span class="accent-dot" aria-hidden="true"></span>Clay</label>
+                    <label class="accent-option" style="--swatch:#a98a3c"><input type="radio" name="accent" value="gold"><span class="accent-dot" aria-hidden="true"></span>Gold</label>
+                  </div>
+                  <div class="appearance-preview setting-item" aria-hidden="true" data-keywords="preview">
+                    <div class="ap-head"><span>LIVE PREVIEW</span><span class="ap-pill">2 of 3 done</span></div>
+                    <div class="ap-row is-done"><span class="ap-emoji">💧</span><span class="ap-text"><b>Drink 8 glasses of water</b><small>Wellness · 8 glasses</small></span><span class="ap-streak">♨ 6</span><span class="ap-check">✓</span></div>
+                    <div class="ap-row is-done"><span class="ap-emoji" style="background:#fff4e6">☀️</span><span class="ap-text"><b>Morning meditation</b><small>Mindfulness · 10 min</small></span><span class="ap-streak">♨ 3</span><span class="ap-check">✓</span></div>
+                    <div class="ap-row"><span class="ap-emoji" style="background:#f3edfa">📖</span><span class="ap-text"><b>Read a few pages</b><small>Learning · 20 pages</small></span><span class="ap-streak">♨ 1</span><span class="ap-check"></span></div>
+                    <div class="ap-track"><i></i></div>
+                  </div>
+                </div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Layout and motion <small>Saved on this device</small></div>
+                  <div class="preference-row has-segmented setting-item" data-keywords="text size font zoom bigger smaller accessibility"><span class="row-text"><strong>Text size</strong><small>Scale text and spacing across your pages.</small></span><div class="segmented" role="radiogroup" aria-label="Text size"><label><input type="radio" name="text-scale" value="small"><span><b class="aa-small">Aa</b> Small</span></label><label><input type="radio" name="text-scale" value="default"><span><b>Aa</b> Default</span></label><label><input type="radio" name="text-scale" value="large"><span><b class="aa-large">Aa</b> Large</span></label></div></div>
+                  <div class="preference-row has-segmented setting-item" data-keywords="density compact comfortable spacing layout"><span class="row-text"><strong>Density</strong><small>Compact fits more habits on screen.</small></span><div class="segmented" role="radiogroup" aria-label="Density"><label><input type="radio" name="density" value="comfortable"><span>☰ Comfortable</span></label><label><input type="radio" name="density" value="compact"><span>≡ Compact</span></label></div></div>
+                  <label class="preference-row setting-item" for="reduce-motion" data-keywords="motion animation reduce accessibility"><span class="row-text"><strong>Reduce motion</strong><small>Turn off animations and transitions.</small></span><span class="switch"><input type="checkbox" role="switch" id="reduce-motion"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <div class="settings-group-foot"><button class="settings-link-button" id="reset-appearance" type="button">↺ Restore default appearance</button></div>
+                </div>
+              </section>
+
+              <section class="settings-panel" id="settings-panel-dashboard" role="tabpanel" aria-labelledby="settings-tab-dashboard" data-settings-panel="dashboard">
+                <div class="settings-section-heading"><div><h2>Display</h2><p>Choose which components appear around your habits.</p></div><span class="settings-icon" aria-hidden="true">▦</span></div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Overview page <small id="display-visible-count">8 of 8 visible</small></div>
+                  <label class="preference-row setting-item" for="component-stats" data-keywords="stats cards progress streak week"><span class="row-icon" aria-hidden="true">◔</span><span class="row-text"><strong>Progress cards</strong><small>Daily progress, best streak and this week.</small></span><span class="switch"><input type="checkbox" role="switch" id="component-stats" data-component="stats"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <label class="preference-row setting-item" for="component-habitStreak" data-keywords="streak habit row count"><span class="row-icon" aria-hidden="true">♨</span><span class="row-text"><strong>Habit streaks</strong><small>Streak counters on each habit row.</small></span><span class="switch"><input type="checkbox" role="switch" id="component-habitStreak" data-component="habitStreak"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <label class="preference-row setting-item" for="component-quote" data-keywords="quote inspiration motivation"><span class="row-icon" aria-hidden="true">“</span><span class="row-text"><strong>Daily quote</strong><small>A little inspiration below your habits.</small></span><span class="switch"><input type="checkbox" role="switch" id="component-quote" data-component="quote"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <label class="preference-row setting-item" for="component-goal" data-keywords="goal card target"><span class="row-icon" aria-hidden="true">◎</span><span class="row-text"><strong>Goal card</strong><small>Your nearest goal on the overview.</small></span><span class="switch"><input type="checkbox" role="switch" id="component-goal" data-component="goal"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <label class="preference-row setting-item" for="component-footer" data-keywords="footer message"><span class="row-icon" aria-hidden="true">✳</span><span class="row-text"><strong>Footer message</strong><small>The small note at the end of the page.</small></span><span class="switch"><input type="checkbox" role="switch" id="component-footer" data-component="footer"><span class="switch-track" aria-hidden="true"></span></span></label>
+                </div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Sidebar and header</div>
+                  <label class="preference-row setting-item" for="component-proCard" data-keywords="pro upgrade sidebar card"><span class="row-icon" aria-hidden="true">✦</span><span class="row-text"><strong>Pro card</strong><small>The “A little more focus” card in the sidebar.</small></span><span class="switch"><input type="checkbox" role="switch" id="component-proCard" data-component="proCard"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <label class="preference-row setting-item" for="component-topDate" data-keywords="date header today"><span class="row-icon" aria-hidden="true">▦</span><span class="row-text"><strong>Today’s date</strong><small>The date in the top bar.</small></span><span class="switch"><input type="checkbox" role="switch" id="component-topDate" data-component="topDate"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <label class="preference-row setting-item" for="component-syncStatus" data-keywords="sync status mongodb connection"><span class="row-icon" aria-hidden="true">⟳</span><span class="row-text"><strong>Sync status</strong><small>Connection and last-sync label in the top bar.</small></span><span class="switch"><input type="checkbox" role="switch" id="component-syncStatus" data-component="syncStatus"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <div class="settings-group-foot"><span class="settings-foot-note">Display choices are saved on this device.</span><button class="settings-link-button" id="reset-display" type="button">↺ Show everything</button></div>
+                </div>
+              </section>
+
+              <section class="settings-panel" id="settings-panel-reminders" role="tabpanel" aria-labelledby="settings-tab-reminders" data-settings-panel="reminders">
+                <div class="settings-section-heading"><div><h2>Reminders</h2><p>Notifications run while Habitual is open on this device.</p></div><span class="settings-icon" aria-hidden="true">◷</span></div>
+                <div class="reminder-status setting-item" id="reminder-status" data-state="default" data-keywords="notifications permission browser enable"><span class="reminder-status-icon" aria-hidden="true">◷</span><div class="reminder-status-text"><strong id="reminder-status-title">Notifications are off</strong><p class="reminder-support" id="reminder-support" role="status">Browser notifications are off.</p></div><button type="button" class="settings-save settings-primary settings-action" id="enable-notifications">Enable notifications</button></div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Delivery</div>
+                  <label class="preference-row setting-item" for="reminders-enabled" data-keywords="reminders enable default"><span class="row-text"><strong>Enable reminders</strong><small>Use workspace defaults for habits without custom settings.</small></span><span class="switch"><input id="reminders-enabled" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <label class="preference-row setting-item" for="missed-reminders" data-keywords="missed nudge"><span class="row-text"><strong>Missed habit reminders</strong><small>A single gentle nudge after a scheduled habit is missed.</small></span><span class="switch"><input id="missed-reminders" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <label class="preference-row setting-item" for="reminder-sound" data-keywords="sound audio chime"><span class="row-text"><strong>Reminder sound</strong><small>Play a short sound while this page is active.</small></span><span class="switch"><input id="reminder-sound" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></span></label>
+                </div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Schedule</div>
+                  <div class="settings-field setting-item" data-keywords="time zone timezone region"><label for="reminder-timezone">Time zone</label><div class="settings-input-row"><input id="reminder-timezone" autocomplete="off" list="timezone-options" spellcheck="false"><button class="settings-save" id="use-device-timezone" type="button">Use device</button></div><datalist id="timezone-options"></datalist><small id="timezone-hint">Reminders follow this time zone.</small></div>
+                  <label class="preference-row setting-item" for="quiet-hours-enabled" data-keywords="quiet hours do not disturb sleep night"><span class="row-text"><strong>Quiet hours</strong><small>Pause reminders during a daily window.</small></span><span class="switch"><input id="quiet-hours-enabled" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <div class="reminder-settings-grid dependent-fields setting-item" id="quiet-hours-fields" data-keywords="quiet hours from until"><label class="settings-field" for="quiet-hours-start">Quiet from<input id="quiet-hours-start" type="time"></label><label class="settings-field" for="quiet-hours-end">Quiet until<input id="quiet-hours-end" type="time"></label></div>
+                </div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Weekly review</div>
+                  <label class="preference-row setting-item" for="weekly-review-enabled" data-keywords="weekly review reflection"><span class="row-text"><strong>Weekly review reminder</strong><small>Open the weekly review from your Insights page.</small></span><span class="switch"><input id="weekly-review-enabled" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <div class="reminder-settings-grid dependent-fields setting-item" id="weekly-review-fields" data-keywords="weekly review day time"><label class="settings-field" for="weekly-review-day">Day<select id="weekly-review-day"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></label><label class="settings-field" for="weekly-review-time">Time<input id="weekly-review-time" type="time"></label></div>
+                </div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Smart timing <small>Based on your last 30 days</small></div>
+                  <div class="smart-reminder-suggestions setting-item" id="smart-reminder-suggestions" data-keywords="smart suggestion timing"></div>
+                </div>
+                <p class="settings-hint">A closed browser cannot run scheduled reminders. Push delivery when Habitual is closed needs a server push service.</p>
+              </section>
+
+              <section class="settings-panel" id="settings-panel-data" role="tabpanel" aria-labelledby="settings-tab-data" data-settings-panel="data">
+                <div class="settings-section-heading"><div><h2>Your data</h2><p>Keep a backup or clear this workspace’s history.</p></div><span class="settings-icon" aria-hidden="true">▤</span></div>
+                <div class="settings-group">
+                  <div class="settings-group-title">This workspace <small id="data-last-sync">Not synced yet</small></div>
+                  <div class="data-overview setting-item" id="data-overview" data-keywords="storage size stats overview"></div>
+                </div>
+                <div class="settings-group">
+                  <div class="settings-group-title">Backup and restore</div>
+                  <div class="data-action setting-item" data-keywords="export download backup json"><span class="row-icon" aria-hidden="true">↓</span><span class="row-text"><strong>Export all workspaces</strong><small>Download habits, check-ins, goals and journal entries as JSON.</small></span><button class="settings-action" id="export-data" type="button">Export JSON <span aria-hidden="true">↓</span></button></div>
+                  <div class="data-action setting-item" data-keywords="import restore upload backup"><span class="row-icon" aria-hidden="true">↑</span><span class="row-text"><strong>Import a backup</strong><small>Restore a Habitual backup file (up to 10 MB).</small></span><button class="settings-action" id="import-data" type="button">Choose file <span aria-hidden="true">↑</span></button><input type="file" id="import-file" accept="application/json,.json" hidden></div>
+                </div>
+                <div class="settings-group is-danger">
+                  <div class="settings-group-title">Danger zone</div>
+                  <div class="data-action danger-action setting-item" data-keywords="clear delete reset history erase"><span class="row-icon" aria-hidden="true">!</span><span class="row-text"><strong>Clear history</strong><small>Remove this workspace’s check-ins and journal entries. Habits will stay.</small></span><button class="clear-data" id="clear-data" type="button">Clear history</button></div>
+                </div>
+                <p class="settings-hint">Synced to MongoDB and saved on this device for offline access.</p>
+              </section>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <dialog id="workspace-dialog"><form id="workspace-form"><button type="button" class="dialog-close workspace-close" aria-label="Close">×</button><div class="eyebrow">A SPACE FOR A NEW FOCUS</div><h2>Create a workspace</h2><p class="workspace-dialog-copy">Keep a different set of habits and reflections together.</p><label for="workspace-name">Workspace name</label><input id="workspace-name" placeholder="e.g. Creative practice" required maxlength="28"><button type="submit" class="submit-habit">Create workspace <span>→</span></button></form></dialog>
+  <dialog id="habit-dialog"><form id="habit-form"><button type="button" class="dialog-close habit-close" id="habit-close" aria-label="Close">×</button><div class="habit-form-header"><div class="habit-form-header-main"><div class="eyebrow">MAKE IT A ROUTINE</div><h2 id="habit-dialog-title">Create a habit</h2></div><div class="habit-sparkle-badge" aria-hidden="true">✦</div></div><input type="hidden" id="habit-id"><div class="form-group"><label for="habit-name">Habit name</label><input id="habit-name" name="name" placeholder="e.g. Take a mindful walk" required maxlength="36"></div><div class="form-group"><label for="habit-category">Category</label><select id="habit-category"><option value="wellness">Wellness</option><option value="mindfulness">Mindfulness</option><option value="learning">Learning</option><option value="fitness">Fitness</option><option value="lifestyle">Lifestyle</option></select></div><div class="habit-form-row"><div class="form-group"><label for="habit-goal">Daily goal</label><input id="habit-goal" placeholder="e.g. 20 min"></div><div class="form-group"><label for="habit-deadline">Due time <small>(optional)</small></label><input id="habit-deadline" type="time"></div></div><fieldset class="schedule-field"><legend>Recurrence</legend><select id="recurrence-type"><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekly">Specific weekdays</option><option value="weekly_frequency">Times per week</option><option value="interval-day">Every X days</option><option value="interval-week">Every X weeks</option><option value="monthly_day">Monthly on a date</option><option value="monthly_frequency">Times per month</option></select><div class="recurrence-inputs-row"><label class="recurrence-count-wrap" id="recurrence-count-wrap">Count <input id="recurrence-count" type="number" min="1" max="31" value="3"></label><label class="recurrence-count-wrap" id="recurrence-day-wrap">Day of month <input id="recurrence-day" type="number" min="1" max="31" value="1"></label></div><div class="schedule-options" id="weekday-options"><label><input type="checkbox" name="schedule" value="1"><span>Mon</span></label><label><input type="checkbox" name="schedule" value="2"><span>Tue</span></label><label><input type="checkbox" name="schedule" value="3"><span>Wed</span></label><label><input type="checkbox" name="schedule" value="4"><span>Thu</span></label><label><input type="checkbox" name="schedule" value="5"><span>Fri</span></label><label><input type="checkbox" name="schedule" value="6"><span>Sat</span></label><label><input type="checkbox" name="schedule" value="0"><span>Sun</span></label></div></fieldset><fieldset class="schedule-field reminder-habit-field"><legend>Reminder</legend><label for="habit-reminder-mode">Habit reminder</label><select id="habit-reminder-mode"><option value="inherit">Use workspace default</option><option value="enabled">Set a reminder</option><option value="disabled">Turn reminder off for this habit</option></select><div id="habit-reminder-options" hidden><div class="reminder-inputs-row"><div class="form-group"><label for="habit-reminder-time">Reminder time</label><input id="habit-reminder-time" type="time"></div><div class="form-group"><label for="habit-reminder-timezone">Time zone</label><input id="habit-reminder-timezone" maxlength="100"></div></div><div class="schedule-options reminder-days"><label><input type="checkbox" name="reminder-day" value="1"><span>Mon</span></label><label><input type="checkbox" name="reminder-day" value="2"><span>Tue</span></label><label><input type="checkbox" name="reminder-day" value="3"><span>Wed</span></label><label><input type="checkbox" name="reminder-day" value="4"><span>Thu</span></label><label><input type="checkbox" name="reminder-day" value="5"><span>Fri</span></label><label><input type="checkbox" name="reminder-day" value="6"><span>Sat</span></label><label><input type="checkbox" name="reminder-day" value="0"><span>Sun</span></label></div></div></fieldset><div class="submit-habit-bar"><button class="submit-habit" type="submit" id="submit-habit">Create habit <span>→</span></button></div></form></dialog>
+  <dialog id="goal-dialog"><form id="goal-form"><button type="button" class="dialog-close goal-close" aria-label="Close">×</button><div class="eyebrow">A CLEAR DIRECTION</div><h2 id="goal-dialog-title">Create a goal</h2><input type="hidden" id="goal-id"><label for="goal-title">Title</label><input id="goal-title" maxlength="100" required placeholder="e.g. Improve fitness"><label for="goal-description">Description</label><textarea id="goal-description" maxlength="1000" placeholder="What would progress look like?"></textarea><div class="goal-fields"><label>Target <input id="goal-target" type="number" min="0" step="any" required></label><label>Current amount <input id="goal-current" type="number" min="0" step="any" value="0" required><small>Starting amount before linked habit check-ins.</small></label><label>Unit <input id="goal-unit" maxlength="32" placeholder="sessions" required></label></div><div class="goal-fields"><label>Start date <input id="goal-start" type="date" required></label><label>Target date <input id="goal-deadline" type="date" required></label></div><fieldset class="schedule-field"><legend>Linked habits <small>(optional)</small></legend><p class="goal-contribution-note">Each completed linked habit occurrence adds one unit before the target date.</p><div id="goal-habit-options" class="goal-habit-options"></div></fieldset><button type="submit" class="submit-habit">Save goal <span>→</span></button></form></dialog>
+  <dialog id="routine-template-dialog" class="routine-template-dialog"><div class="routine-template-content"><button type="button" class="dialog-close routine-template-close" aria-label="Close routine templates">×</button><div class="eyebrow">A GENTLE PLACE TO BEGIN</div><h2>Choose a routine</h2><p class="routine-template-intro">Start with a few thoughtful habits. You can edit every detail after adding them.</p><div class="routine-template-grid" id="routine-template-grid"></div><div class="routine-template-footer"><span id="routine-template-count">Choose a routine to preview its habits.</span><button type="button" class="submit-habit" id="apply-routine-template" disabled>Add routine <span>→</span></button></div></div></dialog>
+  <dialog id="routine-stack-dialog" class="routine-template-dialog"><form id="routine-stack-form" class="routine-stack-form"><button type="button" class="dialog-close routine-stack-close" aria-label="Close routine editor">×</button><div class="eyebrow">KEEP A RHYTHM HANDY</div><h2 id="routine-stack-dialog-title">Save a routine</h2><input type="hidden" id="routine-stack-id"><label for="routine-stack-name">Routine name</label><input id="routine-stack-name" required maxlength="60" placeholder="e.g. Sunday reset"><label for="routine-stack-description">A short note <small>(optional)</small></label><textarea id="routine-stack-description" maxlength="240" placeholder="What is this routine for?"></textarea><fieldset id="routine-stack-habits-field" class="schedule-field"><legend>Choose habits to include</legend><div id="routine-stack-habit-options" class="goal-habit-options"></div></fieldset><p class="routine-stack-edit-note" id="routine-stack-edit-note" hidden>The habit definitions stay saved with this routine. Update its name or note here.</p><button type="submit" class="submit-habit" id="save-routine-stack">Save routine <span>→</span></button></form></dialog>
+  <script type="module" src="app.js?v=5"></script>
+</body>
+</html>

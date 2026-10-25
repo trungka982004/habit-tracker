@@ -1,0 +1,9 @@
+:root{--font:"DM Sans",sans-serif;--display:"Manrope",sans-serif}
+body{font-family:var(--font)}
+.dm-sans-regular{font-family:"DM Sans",sans-serif;font-weight:400;font-style:normal}
+.manrope-regular{font-family:"Manrope",sans-serif;font-weight:400;font-style:normal}
+.welcome-row h1{font-size:clamp(37.5px,4.5vw,49.5px)}
+.page-heading h1{font-size:clamp(40.5px,4.5vw,51px)}
+.brand-mark{width:36px;height:36px;font-size:31.5px}.nav-icon{width:24px;font-size:25.5px}.stat-icon{width:34px;height:34px;font-size:22.5px}.date-button>span:first-child{font-size:19.5px}.habit-emoji{font-size:27px}.habit-streak span{font-size:18px}.check-button,.managed-habit .check-button{height:36px;width:36px;font-size:21px}.quote-icon{height:45px;font-size:63px}.journal-sun{width:38px;height:38px;font-size:27px}.settings-icon{width:34px;height:34px;font-size:22.5px}.workspace-add{width:36px;height:36px;font-size:24px}.profile-menu{width:44px;height:36px;font-size:30px}.dialog-close{font-size:36px}
+@media(max-width:690px){.welcome-row h1{font-size:36px}.page-heading h1{font-size:37.5px}.nav-icon{font-size:22.5px}.workspace-add{width:30px;height:30px}.check-button,.managed-habit .check-button{height:34px;width:34px}.profile-menu{width:40px;height:34px}.quote-icon{height:42px;font-size:60px}}
+@media(max-width:390px){.welcome-row h1{font-size:31.5px}}

@@ -1,0 +1,23 @@
+@keyframes page-rise-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes panel-reveal{from{opacity:0;transform:translateY(7px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes check-pop{0%{transform:scale(.75)}65%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes soft-pulse{0%,100%{box-shadow:0 0 0 0 #b9cb9a00}50%{box-shadow:0 0 0 4px #b9cb9a36}}
+
+.page-view.active> *{animation:page-rise-in .38s cubic-bezier(.2,.7,.25,1) both}.page-view.active> *:nth-child(2){animation-delay:.045s}.page-view.active> *:nth-child(3){animation-delay:.09s}.page-view.active> *:nth-child(4){animation-delay:.135s}.page-view.active> *:nth-child(5){animation-delay:.18s}.page-view.active> *:nth-child(n+6){animation-delay:.2s}
+.stat-card,.panel-card,.management-stat,.insight-stat,.quote-card,.goal-card,.journal-entry,.habit-row,.managed-habit,.upgrade-card{transition:transform .22s cubic-bezier(.2,.7,.25,1),box-shadow .22s ease,border-color .22s ease,background-color .2s ease}
+@media(hover:hover){.stat-card:hover,.panel-card:hover,.management-stat:hover,.insight-stat:hover,.quote-card:hover,.goal-card:hover,.journal-entry:hover{transform:translateY(-3px);box-shadow:0 10px 25px #353c2014;border-color:#e2e7da}.habit-row:hover,.managed-habit:hover{transform:translateY(-2px);box-shadow:0 7px 18px #353c2010;border-color:#dfe5d7}.upgrade-card:hover{transform:translateY(-2px);border-color:#53624e}}
+button,.settings-tab,.nav-item,.date-button,.workspace-add,.settings-action,.settings-save,.clear-data,.check-button,.edit-habit,.remove-habit,.save-entry{transition:color .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s cubic-bezier(.2,.7,.25,1)}
+button:not(:disabled):active,.check-button:not(:disabled):active{transform:scale(.96)}
+.add-button:hover,.save-entry:hover,.submit-habit:hover,.settings-save:hover,.settings-action:hover,.clear-data:hover,.workspace-add:hover,.date-button:hover{transform:translateY(-1px)}
+.nav-item:hover{transform:translateX(2px)}.nav-item.active{box-shadow:inset 2px 0 #d8f087}
+.check-button:focus-visible,.add-button:focus-visible,.save-entry:focus-visible,.submit-habit:focus-visible,.workspace-add:focus-visible,.date-button:focus-visible,.settings-tab:focus-visible,.settings-action:focus-visible,.settings-save:focus-visible,.clear-data:focus-visible,.edit-habit:focus-visible,.remove-habit:focus-visible,.nav-item:focus-visible{outline:2px solid #8da477;outline-offset:2px}
+.progress-fill,.goal-track span,.category-track i,.chart-column>i,.week-bars i{transition:width .4s ease,height .35s ease,background-color .25s ease}
+.settings-panel.active{animation:panel-reveal .28s ease both}.settings-tab.active span{animation:page-rise-in .2s ease both}
+body[data-theme="dark"] .stat-card:hover,body[data-theme="dark"] .panel-card:hover,body[data-theme="dark"] .management-stat:hover,body[data-theme="dark"] .insight-stat:hover,body[data-theme="dark"] .quote-card:hover,body[data-theme="dark"] .goal-card:hover,body[data-theme="dark"] .journal-entry:hover{box-shadow:0 10px 25px #0003;border-color:#485849}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important}}
+
+
+
+
+
+

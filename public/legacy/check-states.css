@@ -1,0 +1,8 @@
+.habit-row.is-done .check-button,.managed-habit.is-done .check-button{background:#758b69;border-color:#758b69;color:#fff}.habit-row:not(.is-done) .check-button,.managed-habit:not(.is-done) .check-button{background:#fff;border-color:#e3e7df;color:#fff}.habit-row:not(.is-done) .check-button:hover,.managed-habit:not(.is-done) .check-button:hover{background:#f4f7ef;border-color:#91a27f}
+body[data-theme="dark"] .habit-row.is-done .check-button,body[data-theme="dark"] .managed-habit.is-done .check-button{background:#8aa17b;border-color:#8aa17b;color:#fff}body[data-theme="dark"] .habit-row:not(.is-done) .check-button,body[data-theme="dark"] .managed-habit:not(.is-done) .check-button{background:#1f2720;border-color:#485548}body[data-theme="dark"] .habit-row:not(.is-done) .check-button:hover,body[data-theme="dark"] .managed-habit:not(.is-done) .check-button:hover{background:#2b382b;border-color:#829674}
+
+
+
+
+
+

@@ -1,0 +1,215 @@
+/* ==========================================================================
+   Habitual Sidebar Collapsible State & Pro Card Dismissal
+   ========================================================================= */
+
+/* Sticky Topbar for Easy Toggle Access */
+.topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 20 !important;
+  background: #f7f7f2 !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+}
+
+body[data-theme="dark"] .topbar {
+  background: #1b221c !important;
+}
+
+/* Layout Transitions */
+.app-shell {
+  transition: grid-template-columns 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar {
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              min-width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              max-width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              padding 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+              transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              visibility 0.28s ease;
+  will-change: width, padding, opacity, transform;
+}
+
+/* Sidebar Header */
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+  gap: 8px;
+}
+
+.sidebar-header .brand {
+  margin-bottom: 0;
+}
+
+.sidebar-collapse-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #aeb5ad;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
+}
+
+.sidebar-collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateX(-2px);
+}
+
+.sidebar-collapse-btn:active {
+  transform: scale(0.92);
+}
+
+/* Topbar Left & Sidebar Toggle Button */
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sidebar-toggle-btn {
+  background: #ffffff;
+  border: 1px solid #e3e7df;
+  color: #4f584e;
+  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(35, 45, 35, 0.04);
+}
+
+.sidebar-toggle-btn:hover {
+  background: #f4f7f2;
+  color: #1e2a1f;
+  border-color: #cbd4c7;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(35, 45, 35, 0.08);
+}
+
+.sidebar-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+body[data-theme="dark"] .sidebar-toggle-btn {
+  background: #252d26;
+  border-color: #364136;
+  color: #b0bba9;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+body[data-theme="dark"] .sidebar-toggle-btn:hover {
+  background: #2d372e;
+  border-color: #455444;
+  color: #e5ede3;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Collapsed State (Desktop / Tablet > 690px) */
+@media (min-width: 691px) {
+  .app-shell.sidebar-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr) !important;
+  }
+
+  .app-shell.sidebar-collapsed .sidebar {
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+    border: none !important;
+    transform: translateX(-24px);
+  }
+
+  /* When collapsed, highlight the toggle button slightly so user sees it readily */
+  .app-shell.sidebar-collapsed .sidebar-toggle-btn {
+    border-color: var(--accent, #638456);
+    color: var(--accent, #638456);
+    background: #f0f6ec;
+  }
+
+  body[data-theme="dark"] .app-shell.sidebar-collapsed .sidebar-toggle-btn {
+    background: #283526;
+    border-color: #4d6643;
+    color: #a5e298;
+  }
+}
+
+/* Mobile Screen (<= 690px) */
+@media (max-width: 690px) {
+  .sidebar-collapse-btn {
+    display: none !important;
+  }
+
+  .sidebar-toggle-btn {
+    display: none !important;
+  }
+}
+
+/* Upgrade Pro Card & Dismiss Button */
+.upgrade-card {
+  position: relative !important;
+  transition: opacity 0.25s ease, transform 0.25s ease, max-height 0.3s ease, margin 0.3s ease, padding 0.3s ease !important;
+}
+
+/* Specificity override against .upgrade-card button in styles.css */
+.upgrade-card button.upgrade-card-close {
+  position: absolute !important;
+  top: 10px !important;
+  right: 10px !important;
+  width: 24px !important;
+  height: 24px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 6px !important;
+  color: #a8b2a5 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  text-align: center !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  z-index: 2 !important;
+}
+
+.upgrade-card button.upgrade-card-close:hover {
+  background: rgba(255, 255, 255, 0.22) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
+  transform: scale(1.08) !important;
+}
+
+.upgrade-card button.upgrade-card-close:active {
+  transform: scale(0.92) !important;
+}
+
+.upgrade-card.dismissing {
+  opacity: 0 !important;
+  transform: scale(0.92) translateY(-6px) !important;
+  pointer-events: none !important;
+}

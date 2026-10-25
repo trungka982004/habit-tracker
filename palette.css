@@ -1,0 +1,17 @@
+:root{--paper:#f1f3ed;--white:#fafbf6;--surface:#fafbf6;--surface-raised:#f7f8f2;--surface-inset:#edf1e7;--line:#e2e7dd}
+body{background:var(--paper)}.app-shell,.main-content{background:var(--paper)}
+.stat-card,.habit-row,.goal-card,.management-stat,.panel-card,.insight-stat,.settings-panel,.journal-entry,.range-pill,.profile-popover{background:var(--surface);border-color:#e4e8df}
+.date-button,.workspace-add,.settings-action,.settings-save,.preference-row select,.settings-input-row input,.select-wrap select,#habit-form input,#habit-form select,#workspace-form input{background:var(--surface-raised);border-color:#e2e7dd}.schedule-options span{font:500 12px var(--font);background:var(--surface-inset)}.clear-data{font:600 12px var(--font);background:#f8efeb;border-color:#ebdcd4}.journal-compose textarea{font:16.5px/1.7 var(--font);background:var(--surface-raised)}.habit-row.is-done{background:#f5f7f0}.empty-habits,.journal-empty{background:var(--surface)}.mini-ring span{background:var(--surface)!important}
+.habit-row:not(.is-done) .check-button,.managed-habit:not(.is-done) .check-button{background:var(--surface-inset);border-color:#dfe6d9;color:transparent}.habit-row:not(.is-done) .check-button:hover,.managed-habit:not(.is-done) .check-button:hover{background:#e4ebdd;border-color:#a5b697}
+.profile-popover{background:var(--surface);border-color:#e2e7dd}.profile-popover>button:hover{background:var(--surface-inset)}.settings-tab:hover{background:#e9eee4}
+dialog{background:var(--surface);color:#30382f}
+body[data-theme="dark"]{--paper:#1b221c;--white:#252d26;--surface:#252d26;--surface-raised:#1f2720;--surface-inset:#1f2720;--line:#374137}
+body[data-theme="dark"] .stat-card,body[data-theme="dark"] .habit-row,body[data-theme="dark"] .goal-card,body[data-theme="dark"] .panel-card,body[data-theme="dark"] .settings-panel,body[data-theme="dark"] .management-stat,body[data-theme="dark"] .insight-stat,body[data-theme="dark"] .journal-entry,body[data-theme="dark"] .profile-popover{background:var(--surface)}
+body[data-theme="dark"] .date-button,body[data-theme="dark"] .workspace-add,body[data-theme="dark"] .settings-action,body[data-theme="dark"] .settings-save,body[data-theme="dark"] .preference-row select,body[data-theme="dark"] .settings-input-row input,body[data-theme="dark"] .select-wrap select,body[data-theme="dark"] #habit-form input,body[data-theme="dark"] #habit-form select,body[data-theme="dark"] #workspace-form input,body[data-theme="dark"] .journal-compose textarea,body[data-theme="dark"] .schedule-options span,body[data-theme="dark"] .clear-data{background:var(--surface-raised);border-color:#414b41}
+body[data-theme="dark"] .habit-row:not(.is-done) .check-button,body[data-theme="dark"] .managed-habit:not(.is-done) .check-button{background:var(--surface-inset);border-color:#485548}body[data-theme="dark"] .habit-row.is-done{background:var(--surface)}body[data-theme="dark"] .empty-habits,body[data-theme="dark"] .journal-empty{background:var(--surface)}body[data-theme="dark"] dialog{background:var(--surface);color:#e5e9e1}
+
+
+
+
+
+

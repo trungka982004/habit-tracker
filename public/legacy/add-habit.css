@@ -1,0 +1,680 @@
+/* ==========================================================================
+   Add Habit Dialog Styles
+   ========================================================================== */
+
+#habit-dialog {
+  width: min(580px, calc(100vw - 32px));
+  max-height: min(90vh, 820px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 24px;
+  background: #fbfcf7;
+  overflow: hidden;
+  box-shadow: 0 32px 85px -15px rgba(22, 34, 23, 0.38), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  padding: 0;
+}
+
+#habit-dialog::backdrop {
+  background: rgba(18, 25, 19, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+#habit-form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  padding: 30px 34px 20px;
+  overflow-y: auto;
+  overflow-x: hidden !important;
+  background: radial-gradient(circle at 100% 0%, #dcebcf 0%, transparent 35%),
+              radial-gradient(circle at -5% 30%, #f9efd4 0%, transparent 26%),
+              #fbfcf7;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd8c4 transparent;
+  box-sizing: border-box;
+}
+
+#habit-form::-webkit-scrollbar {
+  width: 6px;
+}
+#habit-form::-webkit-scrollbar-track {
+  background: transparent;
+}
+#habit-form::-webkit-scrollbar-thumb {
+  background: #cbd8c4;
+  border-radius: 99px;
+}
+#habit-form::-webkit-scrollbar-thumb:hover {
+  background: #aabda2;
+}
+
+/* Background ambient circle */
+#habit-form:before {
+  content: "";
+  position: absolute;
+  right: -45px;
+  top: -45px;
+  width: 170px;
+  height: 170px;
+  border: 1px solid rgba(199, 217, 183, 0.55);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Close button */
+#habit-dialog .dialog-close {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(200, 214, 193, 0.75);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #4f614d;
+  font-size: 20px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 25;
+  padding: 0;
+}
+
+#habit-dialog .dialog-close:hover {
+  background: #ffffff;
+  border-color: #9cb391;
+  color: #1f2c20;
+  transform: scale(1.06);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Header container */
+.habit-form-header {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding-right: 54px; /* Space for close button */
+}
+
+.habit-form-header-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Eyebrow badge */
+.habit-form-header .eyebrow,
+#habit-form > .eyebrow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #5c7550;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.habit-form-header .eyebrow:before,
+#habit-form > .eyebrow:before {
+  content: "01";
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #e3efd8;
+  color: #4f6b41;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+/* Title & Subtitle */
+#habit-form h2 {
+  position: relative;
+  font: 700 32px / 1.15 var(--display);
+  letter-spacing: -1.2px;
+  color: #213222;
+  margin: 0;
+}
+
+#habit-form h2:after {
+  content: "Start small. Repeat often.";
+  display: block;
+  margin-top: 6px;
+  color: #72826c;
+  font: 500 13.5px / 1.5 var(--font);
+  letter-spacing: 0;
+}
+
+/* Sparkle badge on right side of header */
+.habit-sparkle-badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #273b29;
+  color: #dff0a6;
+  font: 400 20px var(--font);
+  box-shadow: 0 8px 20px rgba(39, 59, 41, 0.2);
+  flex-shrink: 0;
+  margin-left: 16px;
+  margin-top: 2px;
+}
+
+/* Fallback if sparkle badge not in DOM */
+#habit-form:not(:has(.habit-sparkle-badge)) h2:before {
+  content: "✦";
+  position: absolute;
+  right: -95px;
+  top: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #273b29;
+  color: #dff0a6;
+  font: 400 20px var(--font);
+  box-shadow: 0 8px 20px rgba(39, 59, 41, 0.2);
+  pointer-events: none;
+}
+
+/* Form groups and rows */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.habit-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.habit-form-row .form-group {
+  margin-bottom: 0;
+}
+
+#habit-form label {
+  position: relative;
+  display: block;
+  color: #455543;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.1px;
+}
+
+#habit-form label small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #839180;
+  margin-left: 4px;
+}
+
+/* Inputs and Selects */
+#habit-form input,
+#habit-form select {
+  width: 100%;
+  height: 44px;
+  border: 1.5px solid #dce4d5;
+  border-radius: 12px;
+  padding: 0 14px;
+  background: #ffffff;
+  color: #1e281f;
+  font: 500 14.5px var(--font);
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+#habit-form input::placeholder {
+  color: #a4b19f;
+}
+
+#habit-form input:focus,
+#habit-form select:focus {
+  border-color: #6d8860;
+  box-shadow: 0 0 0 3.5px rgba(109, 136, 96, 0.18);
+  background: #ffffff;
+}
+
+#habit-form select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.5 2L6 6.5L10.5 2' stroke='%23556752' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 38px;
+  cursor: pointer;
+}
+
+#habit-name {
+  font-size: 15.5px !important;
+  font-weight: 600 !important;
+}
+
+/* Schedule / Recurrence fieldset */
+.schedule-field {
+  margin: 8px 0 0;
+  padding: 18px 0 0;
+  border: 0;
+  border-top: 1px solid #e3eadf;
+}
+
+.schedule-field legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  color: #213222;
+  font: 700 16px var(--display);
+  letter-spacing: -0.2px;
+}
+
+.schedule-field legend:before {
+  content: "02";
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #f7ecd5;
+  color: #9c6c28;
+  font: 800 11px var(--font);
+}
+
+.reminder-habit-field legend:before {
+  content: "03";
+  background: #eae5f6;
+  color: #6b5a94;
+}
+
+.schedule-field > select {
+  margin-top: 10px;
+}
+
+/* Recurrence conditional inputs */
+.recurrence-inputs-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.recurrence-count-wrap {
+  display: flex !important;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  color: #455543;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+.recurrence-count-wrap input {
+  margin-top: 0;
+}
+
+/* Ensure hidden elements are strictly hidden */
+.recurrence-count-wrap[hidden],
+#recurrence-count-wrap[hidden],
+#recurrence-day-wrap[hidden],
+.schedule-options[hidden],
+#weekday-options[hidden],
+#habit-reminder-options[hidden] {
+  display: none !important;
+}
+
+/* Schedule Weekday Pill Options */
+.schedule-options {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.schedule-options label {
+  position: relative;
+  display: block !important;
+  margin: 0 !important;
+}
+
+.schedule-options input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.schedule-options span {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  padding: 0;
+  border: 1.5px solid #dce4d5;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #556453;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.schedule-options span:hover {
+  border-color: #8fa784;
+  background: #f5f9f1;
+  color: #213222;
+}
+
+.schedule-options input:checked + span {
+  border-color: #283c2a;
+  background: #283c2a;
+  color: #e9f5c8;
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(40, 60, 42, 0.2);
+  transform: translateY(-1px);
+}
+
+.schedule-options input:focus-visible + span {
+  outline: 2.5px solid #6c8a5f;
+  outline-offset: 2px;
+}
+
+/* Reminder options container */
+.reminder-habit-field {
+  margin-top: 20px;
+  padding-bottom: 8px;
+}
+
+.reminder-habit-field > label {
+  margin: 10px 0 6px !important;
+}
+
+#habit-reminder-options {
+  margin-top: 12px;
+  padding: 16px 18px 18px;
+  border: 1.5px solid #d8e6cf;
+  border-radius: 16px;
+  background: #f4f8ef;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reminder-inputs-row {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 12px;
+}
+
+.reminder-inputs-row .form-group {
+  margin-bottom: 0;
+}
+
+/* Submit Habit Footer Bar */
+.submit-habit-bar {
+  position: sticky;
+  bottom: 0;
+  margin-top: 20px;
+  padding-top: 14px;
+  padding-bottom: 8px;
+  background: linear-gradient(180deg, rgba(251, 252, 247, 0) 0%, rgba(251, 252, 247, 0.95) 30%, #fbfcf7 80%, #fbfcf7 100%);
+  z-index: 10;
+}
+
+#habit-form .submit-habit {
+  position: relative;
+  width: 100% !important;
+  height: 50px;
+  margin: 0 !important;
+  border-radius: 14px !important;
+  background: #273b2a !important;
+  color: #ffffff;
+  font: 700 15px / 1 var(--font);
+  letter-spacing: -0.1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(39, 59, 42, 0.22);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#habit-form .submit-habit:hover {
+  background: #354e39 !important;
+  transform: translateY(-1.5px);
+  box-shadow: 0 8px 26px rgba(39, 59, 42, 0.28);
+}
+
+#habit-form .submit-habit:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(39, 59, 42, 0.18);
+}
+
+#habit-form .submit-habit:before {
+  content: "✦";
+  color: #dff0a6;
+  font-size: 15px;
+  margin-right: 2px;
+  float: none;
+}
+
+#habit-form .submit-habit span {
+  color: #dff0a6;
+  font-size: 18px;
+  margin-left: 2px;
+  float: none;
+  transition: transform 0.2s ease;
+}
+
+#habit-form .submit-habit:hover span {
+  transform: translateX(4px);
+}
+
+/* ==========================================================================
+   Dark Theme Overrides
+   ========================================================================== */
+
+body[data-theme="dark"] #habit-dialog {
+  background: #1b231c;
+  border-color: #2e3b2f;
+  box-shadow: 0 32px 85px -15px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+body[data-theme="dark"] #habit-form {
+  background: radial-gradient(circle at 100% 0%, #253326 0%, transparent 35%),
+              radial-gradient(circle at -5% 30%, #272c21 0%, transparent 26%),
+              #1b231c;
+  scrollbar-color: #384638 transparent;
+}
+
+body[data-theme="dark"] #habit-form:before {
+  border-color: rgba(69, 87, 65, 0.4);
+}
+
+body[data-theme="dark"] #habit-form::-webkit-scrollbar-thumb {
+  background: #384638;
+}
+
+body[data-theme="dark"] #habit-dialog .dialog-close {
+  background: rgba(35, 46, 36, 0.85);
+  border-color: #384838;
+  color: #c9d5c5;
+}
+
+body[data-theme="dark"] #habit-dialog .dialog-close:hover {
+  background: #2f3e30;
+  border-color: #556c53;
+  color: #ffffff;
+}
+
+body[data-theme="dark"] .habit-form-header .eyebrow,
+body[data-theme="dark"] #habit-form > .eyebrow {
+  color: #9cb593;
+}
+
+body[data-theme="dark"] .habit-form-header .eyebrow:before,
+body[data-theme="dark"] #habit-form > .eyebrow:before {
+  background: #283727;
+  color: #b7d6a7;
+}
+
+body[data-theme="dark"] #habit-form h2 {
+  color: #e5eee3;
+}
+
+body[data-theme="dark"] #habit-form h2:after {
+  color: #95a692;
+}
+
+body[data-theme="dark"] .habit-sparkle-badge,
+body[data-theme="dark"] #habit-form:not(:has(.habit-sparkle-badge)) h2:before {
+  background: #2f4431;
+  color: #e2f5b3;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+body[data-theme="dark"] #habit-form label {
+  color: #c8d4c5;
+}
+
+body[data-theme="dark"] #habit-form label small {
+  color: #829280;
+}
+
+body[data-theme="dark"] #habit-form input,
+body[data-theme="dark"] #habit-form select {
+  background: #232d24;
+  border-color: #374637;
+  color: #e5eee2;
+}
+
+body[data-theme="dark"] #habit-form input::placeholder {
+  color: #728271;
+}
+
+body[data-theme="dark"] #habit-form input:focus,
+body[data-theme="dark"] #habit-form select:focus {
+  border-color: #7a9c6d;
+  box-shadow: 0 0 0 3.5px rgba(122, 156, 109, 0.25);
+  background: #253126;
+}
+
+body[data-theme="dark"] #habit-form select {
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.5 2L6 6.5L10.5 2' stroke='%23a4b69f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+body[data-theme="dark"] .schedule-field {
+  border-top-color: #2e3a2f;
+}
+
+body[data-theme="dark"] .schedule-field legend {
+  color: #dbe5d8;
+}
+
+body[data-theme="dark"] .schedule-field legend:before {
+  background: #3d3423;
+  color: #e0b467;
+}
+
+body[data-theme="dark"] .reminder-habit-field legend:before {
+  background: #332d43;
+  color: #b5a4dd;
+}
+
+body[data-theme="dark"] .schedule-options span {
+  background: #232d24;
+  border-color: #374637;
+  color: #aebbaa;
+}
+
+body[data-theme="dark"] .schedule-options span:hover {
+  border-color: #536b51;
+  background: #283629;
+  color: #e2ede0;
+}
+
+body[data-theme="dark"] .schedule-options input:checked + span {
+  background: #364e38;
+  border-color: #557758;
+  color: #e8f5cc;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+body[data-theme="dark"] #habit-reminder-options {
+  background: #232d24;
+  border-color: #344435;
+}
+
+body[data-theme="dark"] .submit-habit-bar {
+  background: linear-gradient(180deg, rgba(27, 35, 28, 0) 0%, rgba(27, 35, 28, 0.95) 30%, #1b231c 80%, #1b231c 100%);
+}
+
+body[data-theme="dark"] #habit-form .submit-habit {
+  background: #354e38 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+body[data-theme="dark"] #habit-form .submit-habit:hover {
+  background: #426145 !important;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 600px) {
+  #habit-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    border-radius: 20px;
+  }
+  #habit-form {
+    padding: 24px 20px 16px;
+  }
+  #habit-form h2 {
+    font-size: 28px;
+  }
+  .habit-sparkle-badge {
+    width: 38px;
+    height: 38px;
+    font-size: 18px;
+  }
+  .habit-form-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .reminder-inputs-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .schedule-options {
+    gap: 4px;
+  }
+  .schedule-options span {
+    height: 36px;
+    font-size: 11px;
+  }
+}

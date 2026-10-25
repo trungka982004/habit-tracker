@@ -1,0 +1,1 @@
+const nextConfig = { experimental: { cpus: 1 } }; export default nextConfig;

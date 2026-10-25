@@ -1,0 +1,462 @@
+/* ==========================================================================
+   Habitual Workspaces & Breadcrumb Dropdown Navigation
+   ========================================================================== */
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.breadcrumb > span {
+  color: #c6c9c1;
+  font-weight: 300;
+  user-select: none;
+}
+
+.breadcrumb b#page-breadcrumb {
+  color: var(--ink, #474d45);
+  font-weight: 600;
+  font-size: 14.5px;
+}
+
+/* --------------------------------------------------------------------------
+   Workspace Custom Dropdown Trigger & Popover
+   -------------------------------------------------------------------------- */
+.workspace-dropdown-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.workspace-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px 0 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8df;
+  border-radius: 9px;
+  color: #27362a;
+  cursor: pointer;
+  font: 600 14px var(--font);
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(35, 45, 35, 0.04);
+  max-width: 220px;
+}
+
+.workspace-dropdown-trigger:hover,
+.workspace-dropdown-trigger.active {
+  background: #f2f7ef;
+  border-color: #cbd7c7;
+  color: #19271c;
+  box-shadow: 0 2px 7px rgba(35, 45, 35, 0.08);
+}
+
+.workspace-dropdown-trigger:active {
+  transform: scale(0.97);
+}
+
+.workspace-current-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #edf5e8;
+  color: #4a6c3f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.workspace-current-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+}
+
+.workspace-chevron {
+  color: #8c9588;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
+}
+
+.workspace-dropdown-trigger.active .workspace-chevron,
+.workspace-dropdown-trigger[aria-expanded="true"] .workspace-chevron {
+  transform: rotate(180deg);
+  color: #4a6c3f;
+}
+
+/* --------------------------------------------------------------------------
+   Workspace Popover Menu
+   -------------------------------------------------------------------------- */
+.workspace-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 50;
+  width: 250px;
+  background: #ffffff;
+  border: 1px solid #e4eae0;
+  border-radius: 12px;
+  box-shadow: 0 14px 38px rgba(17, 24, 18, 0.14), 0 3px 8px rgba(17, 24, 18, 0.05);
+  padding: 6px;
+  transform-origin: top left;
+  animation: workspace-pop-in 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.workspace-popover[hidden] {
+  display: none !important;
+}
+
+@keyframes workspace-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.workspace-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #8c9588;
+}
+
+.workspace-popover-header .workspace-count {
+  background: #edf3e9;
+  color: #556650;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.workspace-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 2px 0;
+}
+
+.workspace-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #3b443a;
+  cursor: pointer;
+  text-align: left;
+  font: 500 13.5px var(--font);
+  transition: all 0.14s ease;
+}
+
+.workspace-item:hover {
+  background: #f2f7ef;
+  color: #19271c;
+}
+
+.workspace-item.active {
+  background: #edf5e8;
+  color: #27401f;
+  font-weight: 600;
+}
+
+.workspace-item-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: #f0f4ea;
+  color: #55674c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: all 0.14s ease;
+}
+
+.workspace-item:hover .workspace-item-icon {
+  background: #e4eee0;
+  color: #3a4d33;
+}
+
+.workspace-item.active .workspace-item-icon {
+  background: #4a6c3f;
+  color: #ffffff;
+}
+
+.workspace-item-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workspace-item-check {
+  font-size: 13px;
+  font-weight: 800;
+  color: #4a6c3f;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* Footer & Add Button */
+.workspace-popover-footer {
+  border-top: 1px solid #edf2eb;
+  margin-top: 5px;
+  padding-top: 5px;
+}
+
+.workspace-popover-add {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #4d5b4a;
+  cursor: pointer;
+  font: 600 13px var(--font);
+  transition: all 0.14s ease;
+}
+
+.workspace-popover-add:hover {
+  background: #edf4e7;
+  color: #2b4622;
+}
+
+.workspace-popover-add .add-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px dashed #cbd5c6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #5d7054;
+}
+
+.workspace-popover-add:hover .add-icon {
+  border-color: #4a6c3f;
+  background: #e5f0df;
+  color: #4a6c3f;
+}
+
+/* --------------------------------------------------------------------------
+   Dark Mode Support
+   -------------------------------------------------------------------------- */
+body[data-theme="dark"] .workspace-dropdown-trigger {
+  background: #252d26;
+  border-color: #364136;
+  color: #e2e8de;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+body[data-theme="dark"] .workspace-dropdown-trigger:hover,
+body[data-theme="dark"] .workspace-dropdown-trigger.active {
+  background: #2d382e;
+  border-color: #465645;
+  color: #ffffff;
+}
+
+body[data-theme="dark"] .workspace-current-icon {
+  background: #313f32;
+  color: #a5e298;
+}
+
+body[data-theme="dark"] .workspace-popover {
+  background: #222a23;
+  border-color: #384438;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.55);
+}
+
+body[data-theme="dark"] .workspace-popover-header {
+  color: #929d8f;
+}
+
+body[data-theme="dark"] .workspace-popover-header .workspace-count {
+  background: #2b362c;
+  color: #b0bba9;
+}
+
+body[data-theme="dark"] .workspace-item {
+  color: #d8dfd4;
+}
+
+body[data-theme="dark"] .workspace-item:hover {
+  background: #2b362c;
+  color: #ffffff;
+}
+
+body[data-theme="dark"] .workspace-item.active {
+  background: #2c3e2a;
+  color: #a5e298;
+}
+
+body[data-theme="dark"] .workspace-item-icon {
+  background: #2c382d;
+  color: #a0ac9b;
+}
+
+body[data-theme="dark"] .workspace-item.active .workspace-item-icon {
+  background: #477039;
+  color: #ffffff;
+}
+
+body[data-theme="dark"] .workspace-item-check {
+  color: #a5e298;
+}
+
+body[data-theme="dark"] .workspace-popover-footer {
+  border-top-color: #323d32;
+}
+
+body[data-theme="dark"] .workspace-popover-add {
+  color: #aeb8aa;
+}
+
+body[data-theme="dark"] .workspace-popover-add:hover {
+  background: #2b362c;
+  color: #a5e298;
+}
+
+body[data-theme="dark"] .workspace-popover-add .add-icon {
+  border-color: #485646;
+  color: #a5e298;
+}
+
+/* --------------------------------------------------------------------------
+   Modal & Create Workspace Dialog Styles
+   -------------------------------------------------------------------------- */
+.workspace-add {
+  height: 28px;
+  width: 28px;
+  border: 1px solid #e4e8df;
+  background: #fff;
+  border-radius: 8px;
+  color: #55624d;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.workspace-add:hover {
+  background: #edf5e8;
+  border-color: #cbd8c5;
+  color: #27362a;
+  transform: scale(1.05);
+}
+
+body[data-theme="dark"] .workspace-add {
+  background: #252d26;
+  border-color: #364136;
+  color: #b0bba9;
+}
+
+body[data-theme="dark"] .workspace-add:hover {
+  background: #2d382e;
+  border-color: #455444;
+  color: #e5ede3;
+}
+
+.workspace-dialog-copy {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #899084;
+  margin: -12px 0 18px;
+}
+
+#workspace-form {
+  padding: 28px;
+  position: relative;
+}
+
+#workspace-form h2 {
+  font: 700 30px var(--display);
+  letter-spacing: -0.7px;
+  margin: 8px 0 18px;
+}
+
+#workspace-form label {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #646a61;
+  margin: 14px 0 6px;
+}
+
+#workspace-form input {
+  font: 16px var(--font);
+  width: 100%;
+  height: 42px;
+  border: 1px solid #e3e7df;
+  border-radius: 8px;
+  padding: 0 12px;
+  color: #323831;
+  background: #fff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+#workspace-form input:focus {
+  border-color: #839475;
+  box-shadow: 0 0 0 3px rgba(131, 148, 117, 0.15);
+}
+
+#workspace-form .submit-habit {
+  margin-top: 18px;
+}
+
+#workspace-dialog {
+  width: min(400px, calc(100vw - 32px));
+}
+
+@media (max-width: 690px) {
+  .breadcrumb {
+    gap: 4px;
+  }
+  .workspace-dropdown-trigger {
+    height: 32px;
+    padding: 0 8px 0 6px;
+    font-size: 13px;
+    max-width: 150px;
+  }
+  .workspace-current-name {
+    max-width: 90px;
+  }
+  .workspace-add {
+    width: 26px;
+    height: 26px;
+  }
+  .topbar-right {
+    gap: 9px;
+  }
+}
