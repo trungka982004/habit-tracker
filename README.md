@@ -7,6 +7,16 @@
 
 Habitual is a local-first habit tracker for creating routines, recording check-ins, reviewing progress, and writing daily reflections. It combines user-scoped MongoDB sync with an installable web app, device notifications while the app is open, safe backups, and a mobile-friendly daily check-in flow.
 
+## Demo Account & Live App
+
+You can test and evaluate the application immediately using the pre-seeded demo account:
+
+- **Live URL**: [https://habit-tracker.522h0071.workers.dev](https://habit-tracker.522h0071.workers.dev)
+- **Email**: `test@example.com`
+- **Password**: `Password@123`
+
+This account is pre-configured with multiple workspaces (*Personal*, *Practise rubik cube*), daily habit routines, streaks, and journal reflections.
+
 ## Product features
 
 - **Overview** — Today’s scheduled habits, completion progress, current streaks, and newest-first ordering with nearest due times as the tie-breaker.
@@ -95,7 +105,7 @@ Start the development server:
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), create an account, and sign in. MongoDB is required for account creation and cloud sync; once authenticated, changes are still saved locally before synchronization.
+Open [http://localhost:3000](http://localhost:3000) (or the live URL), and sign in with the pre-configured demo account (`test@example.com` / `Password@123`), or register a new account. MongoDB is required for account creation and cloud sync; once authenticated, changes are still saved locally before synchronization.
 
 ### Optional migration of existing single-user MongoDB data
 
