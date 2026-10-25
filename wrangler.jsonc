@@ -16,6 +16,9 @@
       "service": "habit-tracker"
     }
   ],
+  "vars": {
+    "MONGODB_DB": "habitual"
+  },
   "observability": {
     "enabled": true
   }
