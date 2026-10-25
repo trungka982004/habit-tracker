@@ -1,5 +1,5 @@
 {
-  "name": "habitual",
+  "name": "habit-tracker",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:load": "node --import tsx scripts/load-test.ts",
-    "db:setup": "node --env-file=.env.local --import tsx scripts/setup-database.ts"
+    "db:setup": "node --env-file=.env.local --import tsx scripts/setup-database.ts",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview"
   },
   "dependencies": {
     "mongodb": "latest",
@@ -18,12 +20,14 @@
     "react-dom": "latest"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.13",
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "eslint": "latest",
     "eslint-config-next": "latest",
     "tsx": "latest",
-    "typescript": "latest"
+    "typescript": "latest",
+    "wrangler": "^4.152.0"
   }
 }
