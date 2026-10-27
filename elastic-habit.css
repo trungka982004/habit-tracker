@@ -1,0 +1,427 @@
+/* Elastic Habits & Streak Insurance Styling */
+
+/* Shield Widget Banner */
+.streak-shield-widget {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.08) 0%, rgba(249, 115, 22, 0.08) 100%);
+  border: 1px solid rgba(234, 179, 8, 0.28);
+  border-radius: 14px;
+  padding: 12px 18px;
+  margin-bottom: 20px;
+  gap: 16px;
+  transition: all 0.25s ease;
+}
+
+.streak-shield-widget:hover {
+  border-color: rgba(234, 179, 8, 0.45);
+  box-shadow: 0 4px 16px rgba(234, 179, 8, 0.12);
+}
+
+.shield-widget-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.shield-emblem {
+  font-size: 1.6rem;
+  line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(234, 179, 8, 0.3));
+}
+
+.shield-widget-text strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary, #1e293b);
+  letter-spacing: -0.01em;
+}
+
+.shield-widget-text small {
+  font-size: 0.8rem;
+  color: var(--text-secondary, #64748b);
+  display: block;
+}
+
+.shield-counter-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shield-token {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  background: #fef08a;
+  border: 1px solid #facc15;
+  color: #854d0e;
+  box-shadow: 0 2px 6px rgba(202, 138, 4, 0.2);
+}
+
+.shield-token.is-empty {
+  background: rgba(203, 213, 225, 0.3);
+  border: 1px dashed #cbd5e1;
+  color: #94a3b8;
+  box-shadow: none;
+}
+
+.shield-hospital-btn {
+  background: #1e293b;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.shield-hospital-btn:hover {
+  background: #0f172a;
+  transform: translateY(-1px);
+}
+
+/* Habit Debt Urgent Alert */
+.habit-debt-alert {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(249, 115, 22, 0.08) 100%);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 12px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.habit-debt-alert-text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: #991b1b;
+}
+
+.habit-debt-alert-text strong {
+  font-weight: 700;
+}
+
+.habit-debt-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-debt-shield {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-debt-shield:hover {
+  background: #fde68a;
+}
+
+.btn-debt-redeem {
+  background: #3b82f6;
+  color: #ffffff;
+  border: none;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn-debt-redeem:hover {
+  background: #2563eb;
+}
+
+/* Micro Goal Subtitle and Badges on Habit Rows */
+.micro-goal-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(234, 179, 8, 0.12);
+  color: #a16207;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  margin-left: 6px;
+  vertical-align: middle;
+  border: 1px solid rgba(234, 179, 8, 0.25);
+}
+
+.micro-check-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #fef9c3;
+  color: #ca8a04;
+  border: 1px solid #fde047;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.micro-check-btn:hover {
+  background: #fde047;
+  color: #854d0e;
+  transform: scale(1.08);
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.35);
+}
+
+/* Row states for Micro and Repaired */
+.managed-habit.is-micro,
+.habit-item.is-micro {
+  background: linear-gradient(90deg, rgba(254, 240, 138, 0.15) 0%, rgba(255, 255, 255, 0.8) 100%);
+  border-left: 4px solid #eab308;
+}
+
+.managed-habit.is-repaired,
+.habit-item.is-repaired {
+  background: linear-gradient(90deg, rgba(199, 210, 254, 0.18) 0%, rgba(255, 255, 255, 0.8) 100%);
+  border-left: 4px solid #6366f1;
+}
+
+.resilience-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-left: 8px;
+  border: none;
+  cursor: default;
+}
+
+.resilience-badge-pill.micro-pill {
+  background: #fef08a;
+  color: #854d0e;
+  border: 1px solid #facc15;
+}
+
+.resilience-badge-pill.repaired-pill {
+  background: #e0e7ff;
+  color: #3730a3;
+  border: 1px solid #c7d2fe;
+}
+
+.resilience-badge-pill.shield-pill {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+/* Autopsy Dialog Nudge Banner */
+.autopsy-elastic-nudge {
+  background: linear-gradient(135deg, #fefce8 0%, #fffbeb 100%);
+  border: 1px solid #fde047;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 12px 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  box-shadow: 0 4px 12px rgba(234, 179, 8, 0.08);
+}
+
+.elastic-nudge-text {
+  flex: 1;
+}
+
+.elastic-nudge-badge {
+  display: inline-block;
+  background: #fef08a;
+  color: #854d0e;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+
+.elastic-nudge-text strong {
+  display: block;
+  font-size: 0.92rem;
+  color: #1e293b;
+  margin-bottom: 2px;
+}
+
+.elastic-nudge-text p {
+  font-size: 0.82rem;
+  color: #475569;
+  margin: 0;
+  line-height: 1.35;
+}
+
+.elastic-nudge-btn {
+  background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(202, 138, 4, 0.25);
+  transition: all 0.2s ease;
+}
+
+.elastic-nudge-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(202, 138, 4, 0.35);
+}
+
+/* Habit Debt Modal (Streak Hospital) */
+.debt-dialog {
+  border: none;
+  border-radius: 18px;
+  padding: 0;
+  max-width: 520px;
+  width: 92%;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  background: #ffffff;
+}
+
+.debt-dialog-content {
+  padding: 24px;
+}
+
+.debt-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.debt-dialog-head h2 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 4px 0 0;
+}
+
+.debt-dialog-close {
+  background: #f1f5f9;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.debt-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 18px 0;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.debt-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f8fafc;
+}
+
+.debt-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.debt-card-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.debt-card-date {
+  font-size: 0.78rem;
+  color: #64748b;
+  background: #ffffff;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+.debt-card-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Resilience Breakdown in Insights */
+.resilience-overview-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 20px;
+  margin-top: 20px;
+}
+
+.resilience-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.resilience-metric {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+}
+
+.resilience-metric strong {
+  display: block;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.resilience-metric span {
+  font-size: 0.78rem;
+  color: #64748b;
+}

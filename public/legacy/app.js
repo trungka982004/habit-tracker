@@ -3,12 +3,13 @@ import { getSmartReminderSuggestion, localTimeParts, resolveHabitReminder, valid
 import { validateBackup } from './backup.js';
 import { createWorkspaceRepository } from './workspace-repository.js';
 import { AUTOPSY_REASONS, getReasonInfo, analyzeAutopsy } from './autopsy.js';
+import { getStreakInsuranceSettings, getHabitDebts, applyInsuranceShield, redeemHabitDebt, calculateResilienceMetrics } from './elastic-insurance.js';
 const initialHabits = [
-  { id: 'water', name: 'Drink 8 glasses of water', category: 'wellness', goal: '8 glasses', emoji: '💧', tint: '#edf5f4', streak: 0 },
-  { id: 'meditate', name: 'Morning meditation', category: 'mindfulness', goal: '10 min', emoji: '☀️', tint: '#fff4e6', streak: 0 },
-  { id: 'read', name: 'Read a few pages', category: 'learning', goal: '20 pages', emoji: '📖', tint: '#f3edfa', streak: 0 },
-  { id: 'move', name: 'Move your body', category: 'fitness', goal: '30 min', emoji: '🌱', tint: '#edf3e8', streak: 0 },
-  { id: 'journal', name: 'Write in your journal', category: 'mindfulness', goal: '5 min', emoji: '✍️', tint: '#f9edf0', streak: 0 }
+  { id: 'water', name: 'Drink 8 glasses of water', category: 'wellness', goal: '8 glasses', microGoal: 'Drink 1 glass of water', emoji: '💧', tint: '#edf5f4', streak: 0 },
+  { id: 'meditate', name: 'Morning meditation', category: 'mindfulness', goal: '10 min', microGoal: 'Take 3 mindful breaths', emoji: '☀️', tint: '#fff4e6', streak: 0 },
+  { id: 'read', name: 'Read a few pages', category: 'learning', goal: '20 pages', microGoal: 'Read 1 single page', emoji: '📖', tint: '#f3edfa', streak: 0 },
+  { id: 'move', name: 'Move your body', category: 'fitness', goal: '30 min', microGoal: '1 min gentle stretch', emoji: '🌱', tint: '#edf3e8', streak: 0 },
+  { id: 'journal', name: 'Write in your journal', category: 'mindfulness', goal: '5 min', microGoal: 'Write 1 short sentence', emoji: '✍️', tint: '#f9edf0', streak: 0 }
 ];
 const categoryIcons = { wellness: '💧', mindfulness: '☀️', learning: '📖', fitness: '🌱', lifestyle: '✨' };
 const categoryColors = { wellness: '#edf5f4', mindfulness: '#fff4e6', learning: '#f3edfa', fitness: '#edf3e8', lifestyle: '#f6eff9' };
@@ -104,6 +105,7 @@ function normalizeState(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(habit.startDate || '')) habit.startDate = dateKey(new Date(habit.createdAt));
     habit.recurrence = normalizeRecurrence(habit.recurrence, habit.schedule);
     if (!Array.isArray(habit.schedule)) habit.schedule = habit.recurrence.type === 'weekly' ? habit.recurrence.weekdays : habit.recurrence.type === 'weekdays' ? [1,2,3,4,5] : [0,1,2,3,4,5,6];
+    habit.microGoal = typeof habit.microGoal === 'string' && habit.microGoal.trim() ? habit.microGoal : (initialHabits.find((h) => h.id === habit.id)?.microGoal || `2 min of ${habit.name.toLowerCase()}`);
   });
   if (!result.checks || typeof result.checks !== 'object') result.checks = {};
   if (!result.checkUpdates || typeof result.checkUpdates !== 'object') result.checkUpdates = {};
@@ -114,12 +116,13 @@ function normalizeState(value) {
   if (!Array.isArray(result.routines)) result.routines = [];
   Object.values(result.checks).forEach((checks) => Object.entries(checks || {}).forEach(([id, status]) => {
     if (typeof status === 'boolean') checks[id] = status ? 'completed' : 'pending';
-    if (!['pending', 'completed', 'skipped', 'missed'].includes(checks[id])) delete checks[id];
+    if (!['pending', 'completed', 'skipped', 'missed', 'micro', 'repaired'].includes(checks[id])) delete checks[id];
   }));
   if (!result.settings || typeof result.settings !== 'object') result.settings = { theme: 'light', startPage: 'overview' };
   if (!['light', 'dark'].includes(result.settings.theme)) result.settings.theme = 'light';
   if (!['overview', 'habits', 'insights', 'journal'].includes(result.settings.startPage)) result.settings.startPage = 'overview';
   result.settings.reminderPreferences = validateReminderPreferences(result.settings.reminderPreferences) || validateReminderPreferences({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
+  result.settings.streakInsurance = getStreakInsuranceSettings(result);
   return result;
 }
 if (!workspaceStore.workspaces.some((workspace) => workspace.id === workspaceStore.activeId)) {
@@ -685,11 +688,13 @@ $('#workspace-form').addEventListener('submit', (event) => {
 });
 
 function renderHabits() {
+  renderShieldWidget();
+  renderHabitDebtAlert();
   const scheduledToday = dueHabits(today);
   const todayHabits = scheduledToday.filter((habit) => {
     const matchesCategory = overviewFilters.category === 'all' || habit.category === overviewFilters.category;
     const status = getOccurrenceStatus(state, habit.id, dayKey, dayKey);
-    const done = status === 'completed';
+    const done = status === 'completed' || status === 'micro' || status === 'repaired';
     const matchesStatus = overviewFilters.status === 'all' || (overviewFilters.status === 'completed' ? done : !done);
     return matchesCategory && matchesStatus;
   }).map((habit, index) => ({ habit, index })).sort((left, right) => {
@@ -707,24 +712,28 @@ function renderHabits() {
     return;
   }
   habitList.innerHTML = todayHabits.map((habit) => {
-    const status = state.checks[dayKey]?.[habit.id];
+    const status = getOccurrenceStatus(state, habit.id, dayKey, dayKey);
     const done = status === 'completed';
+    const isMicro = status === 'micro';
+    const isRepaired = status === 'repaired';
     const isSkipped = status === 'skipped';
     const category = safeText(habit.category || 'lifestyle');
     const goal = safeText(habit.goal || 'Daily');
+    const microGoal = habit.microGoal ? safeText(habit.microGoal) : '';
     const deadline = habit.deadline ? ` · Due ${safeText(formatDeadline(habit.deadline))}` : '';
     const hasReminder = Boolean(resolveHabitReminder(habit, state.settings.reminderPreferences));
     const reasonEntry = state.checkReasons?.[dayKey]?.[habit.id];
     const reasonKey = typeof reasonEntry === 'string' ? reasonEntry : reasonEntry?.reason || '';
     const reasonInfo = isSkipped && reasonKey ? getReasonInfo(reasonKey) : null;
-    return `<article class="habit-row${done ? ' is-done' : ''}${isSkipped ? ' is-skipped' : ''}">
+    return `<article class="habit-row${done ? ' is-done' : ''}${isMicro ? ' is-micro' : ''}${isRepaired ? ' is-repaired' : ''}${isSkipped ? ' is-skipped' : ''}">
       <div class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</div>
       <div class="habit-info">
-        <div class="habit-title">${safeText(habit.name)}${reasonInfo ? `<button type="button" class="autopsy-badge-pill" data-open-autopsy="${safeText(habit.id)}" title="Rest day reason: ${safeText(reasonInfo.fullLabel)} · Click to edit">${reasonInfo.icon} ${safeText(reasonInfo.label)}</button>` : ''}</div>
-        <div class="habit-meta"><b>${goal}</b> · ${category}${deadline}</div>
+        <div class="habit-title">${safeText(habit.name)}${isMicro ? '<span class="resilience-badge-pill micro-pill">⚡ Micro</span>' : ''}${isRepaired ? '<span class="resilience-badge-pill repaired-pill">🔧 Repaired</span>' : ''}${reasonInfo ? `<button type="button" class="autopsy-badge-pill" data-open-autopsy="${safeText(habit.id)}" title="Rest day reason: ${safeText(reasonInfo.fullLabel)} · Click to edit">${reasonInfo.icon} ${safeText(reasonInfo.label)}</button>` : ''}</div>
+        <div class="habit-meta"><b>${goal}</b>${microGoal ? `<span class="micro-goal-tag" title="2-minute elastic fallback">⚡ ${microGoal}</span>` : ''} · ${category}${deadline}</div>
       </div>
       <div class="habit-streak"><span>♨</span> ${currentStreak(habit.id)} day streak</div>
-      <button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? 'Undo' : 'Complete'} ${safeText(habit.name)}" aria-pressed="${done}">${done ? '✓' : ''}</button>
+      <button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? 'Undo' : 'Complete'} ${safeText(habit.name)}" aria-pressed="${done || isMicro || isRepaired}">${done ? '✓' : isMicro ? '⚡' : isRepaired ? '🔧' : ''}</button>
+      ${microGoal && !done && !isMicro && !isRepaired ? `<button type="button" class="micro-check-btn" data-micro-habit="${safeText(habit.id)}" title="Complete 2-minute micro version (⚡ ${microGoal})" aria-label="Complete micro version of ${safeText(habit.name)}">⚡</button>` : ''}
       <button class="skip-button" data-skip-habit="${safeText(habit.id)}" aria-label="${isSkipped ? 'Remove rest day for' : 'Skip'} ${safeText(habit.name)}" title="${isSkipped ? 'Rest day active (preserves streak). Click to resume.' : 'Take an intentional rest day'}">${isSkipped ? 'Resting' : 'Skip'}</button>
       ${hasReminder ? `<button class="snooze-button" data-snooze-habit="${safeText(habit.id)}" aria-label="Snooze ${safeText(habit.name)} reminder for 10 minutes">Snooze</button>` : ''}
     </article>`;
@@ -762,7 +771,7 @@ function formatDeadline(value) {
 function renderProgress() {
   const todayHabits = dueHabits(today).filter((habit) => getOccurrenceStatus(state, habit.id, dayKey, dayKey) !== 'skipped');
   const total = todayHabits.length;
-  const done = todayHabits.filter((habit) => getOccurrenceStatus(state, habit.id, dayKey, dayKey) === 'completed').length;
+  const done = todayHabits.filter((habit) => ['completed', 'micro', 'repaired'].includes(getOccurrenceStatus(state, habit.id, dayKey, dayKey))).length;
   const percent = total ? Math.round(done / total * 100) : 0;
   $('#habit-count').textContent = total;
   $('#progress-stat').innerHTML = `${done}<span>/${total}</span>`;
@@ -809,10 +818,10 @@ function updateOccurrence(habitId, status, targetDate = dayKey, reason = null, n
   if (!habit || !isHabitScheduledOnDate(habit, targetDate)) return;
   (state.checks[targetDate] ||= {})[habitId] = status;
   (state.checkUpdates[targetDate] ||= {})[habitId] = new Date().toISOString();
-  if (status === 'skipped' && reason) {
+  if (['skipped', 'micro', 'repaired'].includes(status) && reason) {
     (state.checkReasons ||= {})[targetDate] ||= {};
     state.checkReasons[targetDate][habitId] = { reason, note: note || '' };
-  } else if (status !== 'skipped' && state.checkReasons?.[targetDate]?.[habitId]) {
+  } else if (!['skipped', 'micro', 'repaired'].includes(status) && state.checkReasons?.[targetDate]?.[habitId]) {
     delete state.checkReasons[targetDate][habitId];
   }
   render();
@@ -985,7 +994,7 @@ function snoozeHabit(habitId, date = dayKey) {
 
 function completionCount(date) {
   const checks = state.checks[dateKey(date)] || {};
-  return dueHabits(date).filter((habit) => checks[habit.id] === 'completed').length;
+  return dueHabits(date).filter((habit) => ['completed', 'micro', 'repaired'].includes(checks[habit.id])).length;
 }
 
 function renderManagement() {
@@ -993,7 +1002,7 @@ function renderManagement() {
   const list = $('#managed-habits');
   if (!stats || !list) return;
   const todaysHabits = dueHabits(today).filter((habit) => getOccurrenceStatus(state,habit.id,dayKey,dayKey)!=='skipped');
-  const completed = todaysHabits.filter((habit) => getOccurrenceStatus(state,habit.id,dayKey,dayKey)==='completed').length;
+  const completed = todaysHabits.filter((habit) => ['completed', 'micro', 'repaired'].includes(getOccurrenceStatus(state,habit.id,dayKey,dayKey))).length;
   const bestStreak = Math.max(0, ...state.habits.map((habit) => calculateBestStreak(habit,state.checks,dayKey)));
   stats.innerHTML = `<article class="management-stat"><span class="management-stat-icon">▦</span><div><strong>${state.habits.length}</strong><small>active habits</small></div></article><article class="management-stat"><span class="management-stat-icon mint-stat-icon">✓</span><div><strong>${completed}<small>/${todaysHabits.length} due</small></strong><small>completed today</small></div></article><article class="management-stat"><span class="management-stat-icon peach-stat-icon">♨</span><div><strong>${bestStreak}<small> occurrences</small></strong><small>best streak</small></div></article>`;
   renderRoutineStacks();
@@ -1006,14 +1015,17 @@ function renderManagement() {
   list.innerHTML = habits.map((habit) => {
     const status = getOccurrenceStatus(state, habit.id, dayKey, dayKey);
     const done = status === 'completed';
+    const isMicro = status === 'micro';
+    const isRepaired = status === 'repaired';
     const isSkipped = status === 'skipped';
     const category = safeText(habit.category || 'lifestyle');
+    const microGoal = habit.microGoal ? safeText(habit.microGoal) : '';
     const dueToday = isScheduled(habit, today);
     const deadline = habit.deadline ? ` <i>·</i> Due ${safeText(formatDeadline(habit.deadline))}` : '';
     const reasonEntry = state.checkReasons?.[dayKey]?.[habit.id];
     const reasonKey = typeof reasonEntry === 'string' ? reasonEntry : reasonEntry?.reason || '';
     const reasonInfo = isSkipped && reasonKey ? getReasonInfo(reasonKey) : null;
-    return `<article class="managed-habit ${done ? 'is-done' : ''}${isSkipped ? ' is-skipped' : ''}"><div class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</div><div class="managed-habit-info"><strong>${safeText(habit.name)}${reasonInfo ? `<button type="button" class="autopsy-badge-pill" data-open-autopsy="${safeText(habit.id)}" title="Rest day reason: ${safeText(reasonInfo.fullLabel)} · Click to edit">${reasonInfo.icon} ${safeText(reasonInfo.label)}</button>` : ''}</strong><span>${category} <i>·</i> ${safeText(habit.goal || 'Daily')} <i>·</i> ${safeText(scheduleLabel(habit))}${deadline}</span></div><div class="managed-habit-streak"><span>♨</span> ${currentStreak(habit.id)} occurrences</div><button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? 'Undo' : 'Complete'} ${safeText(habit.name)}" aria-pressed="${done}" ${dueToday ? '' : 'disabled title="Not scheduled for today"'}>${done ? '✓' : ''}</button><button class="skip-button" data-skip-habit="${safeText(habit.id)}" aria-label="${isSkipped ? 'Remove rest day for' : 'Skip'} ${safeText(habit.name)}" title="${isSkipped ? 'Rest day active (preserves streak). Click to resume.' : 'Take an intentional rest day'}" ${dueToday ? '' : 'disabled'}>${isSkipped ? 'Resting' : 'Skip'}</button>${resolveHabitReminder(habit, state.settings.reminderPreferences) ? `<button class="snooze-button" data-snooze-habit="${safeText(habit.id)}" aria-label="Snooze ${safeText(habit.name)} reminder for 10 minutes">Snooze</button>` : ''}<button class="edit-habit" data-edit-habit="${safeText(habit.id)}" aria-label="Edit ${safeText(habit.name)}" title="Edit habit">✎</button><button class="remove-habit" data-remove-habit="${safeText(habit.id)}" aria-label="Remove ${safeText(habit.name)}" title="Remove habit">×</button></article>`;
+    return `<article class="managed-habit ${done ? 'is-done' : ''}${isMicro ? ' is-micro' : ''}${isRepaired ? ' is-repaired' : ''}${isSkipped ? ' is-skipped' : ''}"><div class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</div><div class="managed-habit-info"><strong>${safeText(habit.name)}${isMicro ? '<span class="resilience-badge-pill micro-pill">⚡ Micro</span>' : ''}${isRepaired ? '<span class="resilience-badge-pill repaired-pill">🔧 Repaired</span>' : ''}${reasonInfo ? `<button type="button" class="autopsy-badge-pill" data-open-autopsy="${safeText(habit.id)}" title="Rest day reason: ${safeText(reasonInfo.fullLabel)} · Click to edit">${reasonInfo.icon} ${safeText(reasonInfo.label)}</button>` : ''}</strong><span>${category} <i>·</i> ${safeText(habit.goal || 'Daily')}${microGoal ? ` <small class="micro-goal-tag">⚡ ${microGoal}</small>` : ''} <i>·</i> ${safeText(scheduleLabel(habit))}${deadline}</span></div><div class="managed-habit-streak"><span>♨</span> ${currentStreak(habit.id)} occurrences</div><button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? 'Undo' : 'Complete'} ${safeText(habit.name)}" aria-pressed="${done || isMicro || isRepaired}" ${dueToday ? '' : 'disabled title="Not scheduled for today"'}>${done ? '✓' : isMicro ? '⚡' : isRepaired ? '🔧' : ''}</button>${microGoal && dueToday && !done && !isMicro && !isRepaired ? `<button type="button" class="micro-check-btn" data-micro-habit="${safeText(habit.id)}" title="Complete 2-minute micro version (⚡ ${microGoal})" aria-label="Complete micro version of ${safeText(habit.name)}">⚡</button>` : ''}<button class="skip-button" data-skip-habit="${safeText(habit.id)}" aria-label="${isSkipped ? 'Remove rest day for' : 'Skip'} ${safeText(habit.name)}" title="${isSkipped ? 'Rest day active (preserves streak). Click to resume.' : 'Take an intentional rest day'}" ${dueToday ? '' : 'disabled'}>${isSkipped ? 'Resting' : 'Skip'}</button>${resolveHabitReminder(habit, state.settings.reminderPreferences) ? `<button class="snooze-button" data-snooze-habit="${safeText(habit.id)}" aria-label="Snooze ${safeText(habit.name)} reminder for 10 minutes">Snooze</button>` : ''}<button class="edit-habit" data-edit-habit="${safeText(habit.id)}" aria-label="Edit ${safeText(habit.name)}" title="Edit habit">✎</button><button class="remove-habit" data-remove-habit="${safeText(habit.id)}" aria-label="Remove ${safeText(habit.name)}" title="Remove habit">×</button></article>`;
   }).join('');
 }
 
@@ -1175,6 +1187,7 @@ function renderInsights() {
   renderWeeklyReview(weekKeys[0], weekKeys[6]);
   renderHabitAnalytics(weekKeys[0]);
   renderAutopsyInsights();
+  renderResilienceBreakdown();
 }
 
 function renderGoals() {
@@ -1421,6 +1434,161 @@ function renderAutopsyInsights() {
     ${recsHtml}
     ${logHtml}
   `;
+}
+
+function renderResilienceBreakdown() {
+  const host = $('#resilience-insights-card');
+  if (!host) return;
+  const metrics = calculateResilienceMetrics(state);
+  const total = metrics.totalCompletions;
+  const stdPct = total ? Math.round((metrics.standardCount / total) * 100) : 100;
+  const microPct = total ? Math.round((metrics.microCount / total) * 100) : 0;
+  const repPct = total ? Math.max(0, 100 - stdPct - microPct) : 0;
+
+  host.innerHTML = `
+    <div class="resilience-stats-grid">
+      <div class="resilience-metric-card">
+        <small>Standard Check-ins</small>
+        <strong>✓ ${metrics.standardCount}</strong>
+        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">100% full effort</small>
+      </div>
+      <div class="resilience-metric-card">
+        <small>⚡ Micro-Habit Wins</small>
+        <strong>⚡ ${metrics.microCount}</strong>
+        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">2-min streak preservers</small>
+      </div>
+      <div class="resilience-metric-card">
+        <small>🔧 Repaired / Redeemed</small>
+        <strong>🛡️ ${metrics.repairedCount}</strong>
+        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">Saved via insurance & challenge</small>
+      </div>
+      <div class="resilience-metric-card">
+        <small>Resilience Ratio</small>
+        <strong>${metrics.resilienceRatio}%</strong>
+        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">Active days protected</small>
+      </div>
+    </div>
+    <div class="resilience-bar-wrap">
+      <div class="resilience-bar-label">
+        <span>Total Active Check-ins: <b>${metrics.totalCompletions}</b></span>
+        <span>Shields Available: <b>${metrics.availableShields}/${metrics.maxShields}</b></span>
+      </div>
+      <div class="resilience-distribution-bar">
+        <div class="dist-fill dist-standard" style="width:${stdPct}%" title="Full Standard: ${metrics.standardCount}"></div>
+        <div class="dist-fill dist-micro" style="width:${microPct}%" title="Micro-Habits: ${metrics.microCount}"></div>
+        <div class="dist-fill dist-repaired" style="width:${repPct}%" title="Repaired: ${metrics.repairedCount}"></div>
+      </div>
+      <div class="resilience-legend">
+        <span><i class="legend-dot dot-standard"></i> Standard (${metrics.standardCount})</span>
+        <span><i class="legend-dot dot-micro"></i> Micro (${metrics.microCount})</span>
+        <span><i class="legend-dot dot-repaired"></i> Repaired (${metrics.repairedCount})</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderShieldWidget() {
+  const container = $('#streak-shield-container');
+  if (!container) return;
+  const settings = getStreakInsuranceSettings(state);
+  const available = settings.availableShields;
+  const max = settings.maxShields;
+  const tokens = [];
+  for (let i = 0; i < max; i++) {
+    const isFull = i < available;
+    tokens.push(`<span class="shield-token ${isFull ? 'is-available' : 'is-used'}" title="${isFull ? 'Available Insurance Shield' : 'Used shield'}">${isFull ? '🛡️' : '⚪'}</span>`);
+  }
+  container.innerHTML = `
+    <div class="streak-shield-widget" title="Streak Insurance shields protect your streak from life disruptions.">
+      <span class="shield-icon" aria-hidden="true">🛡️</span>
+      <div class="shield-info">
+        <strong>Streak Insurance</strong>
+        <small>${available} of ${max} shields ready</small>
+      </div>
+      <div class="shield-tokens-row">${tokens.join('')}</div>
+    </div>
+  `;
+}
+
+function renderHabitDebtAlert() {
+  const container = $('#habit-debt-container');
+  if (!container) return;
+  const debts = getHabitDebts(state, dayKey);
+  if (!debts.length) {
+    container.innerHTML = '';
+    return;
+  }
+  container.innerHTML = `
+    <div class="habit-debt-alert">
+      <div class="debt-alert-main">
+        <span class="debt-icon" aria-hidden="true">🚨</span>
+        <div class="debt-alert-texts">
+          <strong>Habit Debt Alert: ${debts.length} missed check-in${debts.length === 1 ? '' : 's'} in the last 48h</strong>
+          <p>Your streak can still be saved! Use an Insurance Shield or complete a Make-up Challenge before time expires.</p>
+        </div>
+      </div>
+      <div class="debt-alert-actions">
+        <button type="button" class="debt-open-btn" id="open-debt-dialog-btn">
+          Repair Streaks (${debts.length}) <span>→</span>
+        </button>
+      </div>
+    </div>
+  `;
+  $('#open-debt-dialog-btn')?.addEventListener('click', () => openDebtDialog());
+}
+
+const debtDialog = $('#habit-debt-dialog');
+function openDebtDialog() {
+  if (!debtDialog) return;
+  const debts = getHabitDebts(state, dayKey);
+  const listEl = $('#debt-items-list');
+  const settings = getStreakInsuranceSettings(state.settings);
+  if (!debts.length) {
+    listEl.innerHTML = '<div class="empty-habits"><span>🛡️</span><strong>No broken streaks right now!</strong><p>You have no pending habit debts from the last 48 hours.</p></div>';
+  } else {
+    listEl.innerHTML = debts.map((debt) => {
+      const habit = debt.habit;
+      const canShield = settings.availableShields > 0;
+      const category = safeText(habit.category || 'lifestyle');
+      const dateFormatted = new Date(`${debt.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      const microDesc = habit.microGoal ? safeText(habit.microGoal) : safeText(habit.goal || 'Complete habit');
+      return `
+        <article class="debt-item-card">
+          <div class="debt-item-header">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</span>
+              <div>
+                <strong>${safeText(habit.name)}</strong>
+                <small style="display:block;color:var(--muted)">Missed on ${dateFormatted}</small>
+              </div>
+            </div>
+            <span class="debt-timer-badge">⏳ ${debt.hoursRemaining}h left to redeem</span>
+          </div>
+          <div class="debt-item-body">
+            <div class="debt-option-row">
+              <div class="debt-option-texts">
+                <strong>🛡️ Apply Streak Shield</strong>
+                <p>Instantly covers the miss and restores your unbroken streak. (${settings.availableShields} shields available)</p>
+              </div>
+              <button type="button" class="debt-action-btn shield-btn" data-debt-shield="${safeText(habit.id)}" data-debt-date="${safeText(debt.date)}" ${canShield ? '' : 'disabled title="No shields available"'}>
+                Use Shield 🛡️
+              </button>
+            </div>
+            <div class="debt-option-row">
+              <div class="debt-option-texts">
+                <strong>⚡ Complete 2-Min Make-up Challenge</strong>
+                <p>Do micro action: <em>"${microDesc}"</em> right now to redeem your streak honorably.</p>
+              </div>
+              <button type="button" class="debt-action-btn redeem-btn" data-debt-redeem="${safeText(habit.id)}" data-debt-date="${safeText(debt.date)}">
+                Redeem Now ⚡
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+  debtDialog.showModal();
 }
 
 const JOURNAL_PROMPTS = [
@@ -2264,11 +2432,19 @@ $('#managed-habits').addEventListener('click', (event) => {
     }
     return;
   }
+  const microButton = event.target.closest('[data-micro-habit]');
+  if (microButton) {
+    const id = microButton.dataset.microHabit;
+    updateOccurrence(id, 'micro');
+    showToast('⚡ 2-minute micro habit completed! Streak preserved.');
+    return;
+  }
   const checkButton = event.target.closest('[data-habit]');
   if (checkButton) {
     const habit = state.habits.find((item) => item.id === checkButton.dataset.habit);
     if (!habit) return;
-    const wasDone = state.checks[dayKey][habit.id] === 'completed';
+    const currentStatus = state.checks[dayKey]?.[habit.id];
+    const wasDone = ['completed', 'micro', 'repaired'].includes(currentStatus);
     updateOccurrence(habit.id, wasDone ? 'pending' : 'completed');
     showToast(wasDone ? 'Check-in removed.' : 'A small win, checked off. Nice work!');
     return;
@@ -2557,10 +2733,18 @@ habitList.addEventListener('click', (event) => {
     }
     return;
   }
+  const microButton = event.target.closest('[data-micro-habit]');
+  if (microButton) {
+    const id = microButton.dataset.microHabit;
+    updateOccurrence(id, 'micro');
+    showToast('⚡ 2-minute micro habit completed! Streak preserved.');
+    return;
+  }
   const button = event.target.closest('[data-habit]');
   if (!button) return;
   const id = button.dataset.habit;
-  const wasDone = state.checks[dayKey][id] === 'completed';
+  const currentStatus = state.checks[dayKey]?.[id];
+  const wasDone = ['completed', 'micro', 'repaired'].includes(currentStatus);
   updateOccurrence(id, wasDone ? 'pending' : 'completed');
   showToast(wasDone ? 'Check-in removed. You can pick it up again tomorrow.' : 'A small win, checked off. Nice work!');
 });
@@ -2593,6 +2777,25 @@ function openAutopsyDialog(habitId, date = dayKey) {
     `;
   }
 
+  const elasticEl = $('#autopsy-elastic-container');
+  if (elasticEl) {
+    const microDesc = habit.microGoal || `2 min of ${habit.name.toLowerCase()}`;
+    elasticEl.innerHTML = `
+      <div class="autopsy-elastic-nudge">
+        <div class="elastic-nudge-main">
+          <span class="elastic-icon">⚡</span>
+          <div class="elastic-nudge-texts">
+            <strong>Short on time or feeling low energy?</strong>
+            <p>Keep your momentum with your 2-minute version: <em>“${safeText(microDesc)}”</em></p>
+          </div>
+        </div>
+        <button type="button" class="elastic-micro-cta-btn" data-autopsy-micro="${safeText(habit.id)}">
+          Do Micro Habit ⚡
+        </button>
+      </div>
+    `;
+  }
+
   const gridEl = $('#autopsy-reasons-grid');
   if (gridEl) {
     gridEl.innerHTML = Object.values(AUTOPSY_REASONS).map((reason) => `
@@ -2615,6 +2818,13 @@ function openAutopsyDialog(habitId, date = dayKey) {
 $('#autopsy-dialog-close')?.addEventListener('click', () => autopsyDialog.close());
 autopsyDialog?.addEventListener('click', (event) => {
   if (event.target === autopsyDialog) autopsyDialog.close();
+  const microBtn = event.target.closest('[data-autopsy-micro]');
+  if (microBtn) {
+    const id = microBtn.dataset.autopsyMicro;
+    updateOccurrence(id, 'micro', autopsyTargetDate);
+    autopsyDialog.close();
+    showToast('⚡ Micro-habit completed! Streak preserved.');
+  }
 });
 
 $('#autopsy-reasons-grid')?.addEventListener('click', (event) => {
@@ -2788,6 +2998,7 @@ function openHabitDialog(habit = null) {
   $('#habit-name').value = habit?.name || '';
   $('#habit-category').value = habit?.category || 'wellness';
   $('#habit-goal').value = habit?.goal || '';
+  if ($('#habit-micro-goal')) $('#habit-micro-goal').value = habit?.microGoal || '';
   $('#habit-deadline').value = habit?.deadline || '';
   $('#habit-reminder-mode').value = habit?.reminder ? (habit.reminder.enabled ? 'enabled' : 'disabled') : 'inherit';
   $('#habit-reminder-time').value = habit?.reminder?.time || habit?.deadline || '20:00';
@@ -2822,6 +3033,7 @@ $('#habit-form').addEventListener('submit', (event) => {
   if (!name) return;
   const category = $('#habit-category').value;
   const goal = $('#habit-goal').value.trim();
+  const microGoal = $('#habit-micro-goal')?.value.trim() || undefined;
   const deadline = $('#habit-deadline').value;
   const mode = $('#recurrence-type').value;
   const selectedDays = [...document.querySelectorAll('input[name="schedule"]:checked')].map((input) => Number(input.value));
@@ -2841,10 +3053,11 @@ $('#habit-form').addEventListener('submit', (event) => {
   const reminder = reminderMode === 'inherit' ? undefined : reminderMode === 'disabled' ? { enabled: false, time: existing?.reminder?.time || deadline || '20:00', timezone: existing?.reminder?.timezone || state.settings.reminderPreferences.timezone, days: existing?.reminder?.days || [] } : { enabled: true, time: $('#habit-reminder-time').value || deadline || '20:00', timezone: $('#habit-reminder-timezone').value || state.settings.reminderPreferences.timezone, days: [...document.querySelectorAll('input[name="reminder-day"]:checked')].map((input) => Number(input.value)) };
   if (reminder?.enabled && !validTimezone(reminder.timezone)) { showToast('Enter a valid time zone, such as Asia/Saigon.'); $('#habit-reminder-timezone').focus(); return; }
   if (existing) {
-    Object.assign(existing, { name, category, goal: goal || 'Daily', schedule, recurrence, deadline, createdAt, startDate, emoji: categoryIcons[category], tint: categoryColors[category], ...(reminder ? { reminder } : {}) });
+    Object.assign(existing, { name, category, goal: goal || 'Daily', microGoal, schedule, recurrence, deadline, createdAt, startDate, emoji: categoryIcons[category], tint: categoryColors[category], ...(reminder ? { reminder } : {}) });
+    if (!microGoal) delete existing.microGoal;
     if (!reminder) delete existing.reminder;
   } else {
-    state.habits.push({ id: `habit-${Date.now()}`, name, category, goal: goal || 'Daily', schedule, recurrence, deadline, createdAt, startDate, emoji: categoryIcons[category], tint: categoryColors[category], streak: 0, ...(reminder ? { reminder } : {}) });
+    state.habits.push({ id: `habit-${Date.now()}`, name, category, goal: goal || 'Daily', microGoal, schedule, recurrence, deadline, createdAt, startDate, emoji: categoryIcons[category], tint: categoryColors[category], streak: 0, ...(reminder ? { reminder } : {}) });
   }
   dialog.close();
   render();
@@ -2904,6 +3117,43 @@ $('#goals-list').addEventListener('click', (event) => {
 
 dialog.addEventListener('click', (event) => {
   if (event.target === dialog) dialog.close();
+});
+
+$('#habit-debt-dialog')?.addEventListener('click', (event) => {
+  if (event.target === debtDialog || event.target.closest('#debt-dialog-close')) {
+    debtDialog.close();
+    return;
+  }
+  const shieldBtn = event.target.closest('[data-debt-shield]');
+  if (shieldBtn) {
+    const habitId = shieldBtn.dataset.debtShield;
+    const date = shieldBtn.dataset.debtDate;
+    const res = applyInsuranceShield(state, habitId, date, dayKey);
+    if (res.success) {
+      persist();
+      render();
+      openDebtDialog();
+      showToast('🛡️ Streak Shield applied! Streak restored.');
+    } else {
+      showToast(res.error || 'Could not apply shield.');
+    }
+    return;
+  }
+  const redeemBtn = event.target.closest('[data-debt-redeem]');
+  if (redeemBtn) {
+    const habitId = redeemBtn.dataset.debtRedeem;
+    const date = redeemBtn.dataset.debtDate;
+    const res = redeemHabitDebt(state, habitId, date, 'challenge', dayKey);
+    if (res.success) {
+      persist();
+      render();
+      openDebtDialog();
+      showToast('⚡ 2-min challenge completed! Streak redeemed.');
+    } else {
+      showToast(res.error || 'Could not redeem habit debt.');
+    }
+    return;
+  }
 });
 
 renderWorkspaceSelect();

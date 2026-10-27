@@ -44,6 +44,7 @@ export interface HabitDocument {
   name: string;
   category: HabitCategory;
   goal: string;
+  microGoal?: string;
   emoji: string;
   tint: string;
   deadline?: string;
@@ -62,6 +63,7 @@ export interface RoutineStackItem {
   name: string;
   category: HabitCategory;
   goal: string;
+  microGoal?: string;
   emoji: string;
   tint: string;
   deadline?: string;
@@ -90,7 +92,7 @@ export interface HabitCompletionDocument {
   habitId: ObjectId;
   date: string;
   completed: boolean;
-  status?: "completed" | "skipped" | "missed" | "pending";
+  status?: "completed" | "skipped" | "missed" | "pending" | "micro" | "repaired";
   reason?: string;
   reasonNote?: string;
   createdAt: Date;
@@ -137,6 +139,12 @@ export interface WorkspaceSettingsDocument {
   startPage: HabitualPage;
   reminderPreferences?: ReminderPreferences;
   journalDraft?: { date: string; note: string; mood: JournalMood };
+  streakInsurance?: {
+    shieldsBanked: number;
+    maxShields?: number;
+    autoApply?: boolean;
+    lastEarnedDate?: string;
+  };
   createdAt: Date;
   updatedAt: Date;
   version: number;
@@ -248,6 +256,7 @@ const schemas: CollectionSchema[] = [
           name: { bsonType: "string", minLength: 1, maxLength: 80 },
           category: { enum: ["wellness", "mindfulness", "learning", "fitness", "lifestyle"] },
           goal: { bsonType: "string", maxLength: 120 },
+          microGoal: { bsonType: "string", maxLength: 120 },
           emoji: { bsonType: "string", maxLength: 16 },
           tint: { bsonType: "string", pattern: "^#[0-9a-fA-F]{6}$" },
           deadline: { bsonType: "string", pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" },
@@ -293,6 +302,7 @@ const schemas: CollectionSchema[] = [
                 name: { bsonType: "string", minLength: 1, maxLength: 80 },
                 category: { enum: ["wellness", "mindfulness", "learning", "fitness", "lifestyle"] },
                 goal: { bsonType: "string", maxLength: 120 },
+                microGoal: { bsonType: "string", maxLength: 120 },
                 emoji: { bsonType: "string", maxLength: 16 },
                 tint: { bsonType: "string", pattern: "^#[0-9a-fA-F]{6}$" },
                 deadline: { bsonType: "string", pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" },
@@ -324,7 +334,7 @@ const schemas: CollectionSchema[] = [
           habitId: { bsonType: "objectId" },
           date: dateString,
           completed: { bsonType: "bool" },
-          status: { enum: ["pending", "completed", "skipped", "missed"] },
+          status: { enum: ["pending", "completed", "skipped", "missed", "micro", "repaired"] },
           reason: { bsonType: "string", maxLength: 64 },
           reasonNote: { bsonType: "string", maxLength: 200 },
           ...timestampFields,
@@ -406,6 +416,17 @@ const schemas: CollectionSchema[] = [
             required: ["date", "note", "mood"],
             additionalProperties: false,
             properties: { date: dateString, note: { bsonType: "string", maxLength: 10000 }, mood: { enum: ["Great", "Good", "Okay", "Low", ""] } },
+          },
+          streakInsurance: {
+            bsonType: "object",
+            required: ["shieldsBanked"],
+            additionalProperties: false,
+            properties: {
+              shieldsBanked: { bsonType: ["int", "long"], minimum: 0, maximum: 50 },
+              maxShields: { bsonType: ["int", "long"], minimum: 1, maximum: 10 },
+              autoApply: { bsonType: "bool" },
+              lastEarnedDate: dateString,
+            },
           },
           ...timestampFields,
         },

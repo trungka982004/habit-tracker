@@ -37,6 +37,7 @@ type NormalizedHabit = {
   schedule: number[];
   recurrence: HabitRecurrence;
   reminder?: { enabled: boolean; time: string; timezone: string; days: number[] };
+  microGoal?: string;
 };
 type NormalizedRoutine = { id: string; name: string; description: string; accent: string; items: RoutineStackItem[]; createdAt: string; updatedAt: string };
 type NormalizedGoal = { id: string; title: string; description: string; targetValue: number; currentValue: number; unit: string; startDate: string; targetDate: string; status: "active" | "completed"; linkedHabitIds: string[] };
@@ -47,12 +48,17 @@ type NormalizedState = {
   habits: NormalizedHabit[];
   routines: NormalizedRoutine[];
   routinesProvided?: boolean;
-  checks: Record<string, Record<string, "pending" | "completed" | "skipped" | "missed">>;
+  checks: Record<string, Record<string, "pending" | "completed" | "skipped" | "missed" | "micro" | "repaired">>;
   checkUpdates: Record<string, Record<string, string>>;
   checkReasons?: Record<string, Record<string, NormalizedReason>>;
   entries: NormalizedEntry[];
   goals: NormalizedGoal[];
-  settings: { theme: "light" | "dark"; startPage: "overview" | "habits" | "insights" | "journal"; reminderPreferences: { enabled: boolean; timezone: string; soundEnabled: boolean; missedHabits: boolean; quietHours: { enabled: boolean; start: string; end: string }; weeklyReview: { enabled: boolean; day: number; time: string } } };
+  settings: {
+    theme: "light" | "dark";
+    startPage: "overview" | "habits" | "insights" | "journal";
+    reminderPreferences: { enabled: boolean; timezone: string; soundEnabled: boolean; missedHabits: boolean; quietHours: { enabled: boolean; start: string; end: string }; weeklyReview: { enabled: boolean; day: number; time: string } };
+    streakInsurance?: { shieldsBanked: number; maxShields?: number; autoApply?: boolean; lastEarnedDate?: string };
+  };
   journalDraft?: NormalizedEntry;
 };
 type NormalizedWorkspace = { id: string; name: string; state: NormalizedState };
@@ -79,10 +85,11 @@ function parseStore(value: unknown): WorkspaceStore | null {
     const habits: NormalizedHabit[] = [];
     const habitIds = new Set<string>();
     for (const [habitIndex, rawHabit] of rawState.habits.entries()) {
-      if (!isRecord(rawHabit) || Object.keys(rawHabit).some((key) => !["id", "createdAt", "startDate", "name", "category", "goal", "emoji", "tint", "deadline", "schedule", "recurrence", "streak", "reminder"].includes(key)) || typeof rawHabit.id !== "string" || !rawHabit.id || rawHabit.id.length > 128 || habitIds.has(rawHabit.id)) return null;
+      if (!isRecord(rawHabit) || Object.keys(rawHabit).some((key) => !["id", "createdAt", "startDate", "name", "category", "goal", "microGoal", "emoji", "tint", "deadline", "schedule", "recurrence", "streak", "reminder"].includes(key)) || typeof rawHabit.id !== "string" || !rawHabit.id || rawHabit.id.length > 128 || habitIds.has(rawHabit.id)) return null;
       if (typeof rawHabit.name !== "string" || !rawHabit.name.trim() || rawHabit.name.trim().length > 80) return null;
       if (typeof rawHabit.category !== "string" || !categories.has(rawHabit.category as HabitCategory)) return null;
       if (typeof rawHabit.goal !== "string" || rawHabit.goal.length > 120 || typeof rawHabit.emoji !== "string" || rawHabit.emoji.length > 16) return null;
+      if (rawHabit.microGoal !== undefined && (typeof rawHabit.microGoal !== "string" || rawHabit.microGoal.length > 120)) return null;
       if (typeof rawHabit.tint !== "string" || !/^#[0-9a-fA-F]{6}$/.test(rawHabit.tint)) return null;
       if (rawHabit.schedule !== undefined && !Array.isArray(rawHabit.schedule)) return null;
       const schedule = Array.isArray(rawHabit.schedule) ? rawHabit.schedule : validDays;
@@ -104,7 +111,7 @@ function parseStore(value: unknown): WorkspaceStore | null {
         reminder = { enabled: config.enabled, time: config.time as string, timezone: config.timezone as string, days: config.days as number[] };
       }
       habitIds.add(rawHabit.id);
-      habits.push({ id: rawHabit.id, createdAt, startDate, name: rawHabit.name.trim(), category: rawHabit.category as HabitCategory, goal: rawHabit.goal, emoji: rawHabit.emoji, tint: rawHabit.tint, ...(typeof rawHabit.deadline === "string" && rawHabit.deadline ? { deadline: rawHabit.deadline } : {}), schedule: schedule as number[], recurrence: recurrence as HabitRecurrence, ...(reminder ? { reminder } : {}) });
+      habits.push({ id: rawHabit.id, createdAt, startDate, name: rawHabit.name.trim(), category: rawHabit.category as HabitCategory, goal: rawHabit.goal, ...(typeof rawHabit.microGoal === "string" && rawHabit.microGoal.trim() ? { microGoal: rawHabit.microGoal.trim() } : {}), emoji: rawHabit.emoji, tint: rawHabit.tint, ...(typeof rawHabit.deadline === "string" && rawHabit.deadline ? { deadline: rawHabit.deadline } : {}), schedule: schedule as number[], recurrence: recurrence as HabitRecurrence, ...(reminder ? { reminder } : {}) });
     }
 
     const routines: NormalizedRoutine[] = [];
@@ -115,24 +122,25 @@ function parseStore(value: unknown): WorkspaceStore | null {
       const updatedAt = typeof rawRoutine.updatedAt === "string" && Number.isFinite(Date.parse(rawRoutine.updatedAt)) ? rawRoutine.updatedAt : createdAt;
       const items: RoutineStackItem[] = [];
       for (const rawItem of rawRoutine.items) {
-        if (!isRecord(rawItem) || Object.keys(rawItem).some((key) => !["name", "category", "goal", "emoji", "tint", "deadline", "schedule", "recurrence"].includes(key)) || typeof rawItem.name !== "string" || !rawItem.name.trim() || rawItem.name.trim().length > 80 || typeof rawItem.category !== "string" || !categories.has(rawItem.category as HabitCategory) || typeof rawItem.goal !== "string" || rawItem.goal.length > 120 || typeof rawItem.emoji !== "string" || rawItem.emoji.length > 16 || typeof rawItem.tint !== "string" || !/^#[0-9a-fA-F]{6}$/.test(rawItem.tint) || !Array.isArray(rawItem.schedule) || !rawItem.schedule.every((day) => Number.isInteger(day) && validDays.includes(day)) || new Set(rawItem.schedule).size !== rawItem.schedule.length || rawItem.recurrence === undefined || !isValidRecurrence(rawItem.recurrence)) return null;
+        if (!isRecord(rawItem) || Object.keys(rawItem).some((key) => !["name", "category", "goal", "microGoal", "emoji", "tint", "deadline", "schedule", "recurrence"].includes(key)) || typeof rawItem.name !== "string" || !rawItem.name.trim() || rawItem.name.trim().length > 80 || typeof rawItem.category !== "string" || !categories.has(rawItem.category as HabitCategory) || typeof rawItem.goal !== "string" || rawItem.goal.length > 120 || typeof rawItem.emoji !== "string" || rawItem.emoji.length > 16 || typeof rawItem.tint !== "string" || !/^#[0-9a-fA-F]{6}$/.test(rawItem.tint) || !Array.isArray(rawItem.schedule) || !rawItem.schedule.every((day) => Number.isInteger(day) && validDays.includes(day)) || new Set(rawItem.schedule).size !== rawItem.schedule.length || rawItem.recurrence === undefined || !isValidRecurrence(rawItem.recurrence)) return null;
+        if (rawItem.microGoal !== undefined && (typeof rawItem.microGoal !== "string" || rawItem.microGoal.length > 120)) return null;
         if (rawItem.deadline !== undefined && (typeof rawItem.deadline !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(rawItem.deadline))) return null;
-        items.push({ name: rawItem.name.trim(), category: rawItem.category as HabitCategory, goal: rawItem.goal, emoji: rawItem.emoji, tint: rawItem.tint, ...(typeof rawItem.deadline === "string" ? { deadline: rawItem.deadline } : {}), schedule: rawItem.schedule as number[], recurrence: normalizeRecurrence(rawItem.recurrence, rawItem.schedule as number[]) });
+        items.push({ name: rawItem.name.trim(), category: rawItem.category as HabitCategory, goal: rawItem.goal, ...(typeof rawItem.microGoal === "string" && rawItem.microGoal.trim() ? { microGoal: rawItem.microGoal.trim() } : {}), emoji: rawItem.emoji, tint: rawItem.tint, ...(typeof rawItem.deadline === "string" ? { deadline: rawItem.deadline } : {}), schedule: rawItem.schedule as number[], recurrence: normalizeRecurrence(rawItem.recurrence, rawItem.schedule as number[]) });
       }
       routineIds.add(rawRoutine.id);
       routines.push({ id: rawRoutine.id, name: rawRoutine.name.trim(), description: rawRoutine.description, accent: rawRoutine.accent, items, createdAt, updatedAt });
     }
 
-    const checks: Record<string, Record<string, "pending" | "completed" | "skipped" | "missed">> = {};
+    const checks: Record<string, Record<string, "pending" | "completed" | "skipped" | "missed" | "micro" | "repaired">> = {};
     const checkUpdates: Record<string, Record<string, string>> = {};
     if (rawState.checks !== undefined && !isRecord(rawState.checks)) return null;
     for (const [date, rawChecks] of Object.entries(rawState.checks ?? {})) {
       if (!isDateKey(date) || !isRecord(rawChecks)) return null;
-      const dayChecks: Record<string, "pending" | "completed" | "skipped" | "missed"> = {};
+      const dayChecks: Record<string, "pending" | "completed" | "skipped" | "missed" | "micro" | "repaired"> = {};
       for (const [habitId, checked] of Object.entries(rawChecks)) {
-        if (!habitIds.has(habitId) || (typeof checked !== "boolean" && !["pending", "completed", "skipped", "missed"].includes(String(checked)))) return null;
+        if (!habitIds.has(habitId) || (typeof checked !== "boolean" && !["pending", "completed", "skipped", "missed", "micro", "repaired"].includes(String(checked)))) return null;
         if (checked === "missed" && date > new Date().toISOString().slice(0, 10)) return null;
-        dayChecks[habitId] = checked === true ? "completed" : checked === false ? "pending" : checked as "pending" | "completed" | "skipped" | "missed";
+        dayChecks[habitId] = checked === true ? "completed" : checked === false ? "pending" : checked as "pending" | "completed" | "skipped" | "missed" | "micro" | "repaired";
       }
       checks[date] = dayChecks;
     }
@@ -189,13 +197,27 @@ function parseStore(value: unknown): WorkspaceStore | null {
 
     if (rawState.settings !== undefined && !isRecord(rawState.settings)) return null;
     const settings = isRecord(rawState.settings) ? rawState.settings : {};
-    if (Object.keys(settings).some((key) => !["theme", "startPage", "reminderPreferences"].includes(key))) return null;
+    if (Object.keys(settings).some((key) => !["theme", "startPage", "reminderPreferences", "streakInsurance"].includes(key))) return null;
     if (settings.theme !== undefined && settings.theme !== "light" && settings.theme !== "dark") return null;
     if (settings.startPage !== undefined && (typeof settings.startPage !== "string" || !pages.has(settings.startPage))) return null;
     const theme = settings.theme === "dark" ? "dark" : "light";
     const startPage = typeof settings.startPage === "string" && pages.has(settings.startPage) ? settings.startPage as NormalizedState["settings"]["startPage"] : "overview";
     const reminderPreferences = settings.reminderPreferences === undefined ? validateReminderPreferences({}) : validateReminderPreferences(settings.reminderPreferences);
     if (!reminderPreferences) return null;
+    let streakInsurance: NormalizedState["settings"]["streakInsurance"];
+    if (settings.streakInsurance !== undefined) {
+      const si = settings.streakInsurance;
+      if (!isRecord(si) || typeof si.shieldsBanked !== "number" || !Number.isInteger(si.shieldsBanked) || si.shieldsBanked < 0 || si.shieldsBanked > 50) return null;
+      if (si.maxShields !== undefined && (typeof si.maxShields !== "number" || !Number.isInteger(si.maxShields) || si.maxShields < 1 || si.maxShields > 10)) return null;
+      if (si.autoApply !== undefined && typeof si.autoApply !== "boolean") return null;
+      if (si.lastEarnedDate !== undefined && (!isDateKey(si.lastEarnedDate))) return null;
+      streakInsurance = {
+        shieldsBanked: si.shieldsBanked,
+        ...(typeof si.maxShields === "number" ? { maxShields: si.maxShields } : {}),
+        ...(typeof si.autoApply === "boolean" ? { autoApply: si.autoApply } : {}),
+        ...(typeof si.lastEarnedDate === "string" ? { lastEarnedDate: si.lastEarnedDate } : {}),
+      };
+    }
     let journalDraft: NormalizedEntry | undefined;
     if (rawState.journalDraft !== undefined && (!isRecord(rawState.journalDraft) || Object.keys(rawState.journalDraft).some((key) => !["date", "note", "mood"].includes(key)))) return null;
     if (isRecord(rawState.journalDraft) && (!isDateKey(rawState.journalDraft.date) || typeof rawState.journalDraft.note !== "string" || rawState.journalDraft.note.length > 10000 || (rawState.journalDraft.mood !== undefined && (typeof rawState.journalDraft.mood !== "string" || !moods.has(rawState.journalDraft.mood as JournalMood))))) return null;
@@ -203,7 +225,7 @@ function parseStore(value: unknown): WorkspaceStore | null {
       const mood = typeof rawState.journalDraft.mood === "string" && moods.has(rawState.journalDraft.mood as JournalMood) ? rawState.journalDraft.mood as JournalMood : "";
       journalDraft = { date: rawState.journalDraft.date as string, note: rawState.journalDraft.note as string, mood };
     }
-    workspaces.push({ id: rawWorkspace.id, name: rawWorkspace.name.trim(), state: { habits, routines, routinesProvided: rawState.routines !== undefined, checks, checkUpdates, checkReasons, entries, goals, settings: { theme, startPage, reminderPreferences }, ...(journalDraft ? { journalDraft } : {}) } });
+    workspaces.push({ id: rawWorkspace.id, name: rawWorkspace.name.trim(), state: { habits, routines, routinesProvided: rawState.routines !== undefined, checks, checkUpdates, checkReasons, entries, goals, settings: { theme, startPage, reminderPreferences, ...(streakInsurance ? { streakInsurance } : {}) }, ...(journalDraft ? { journalDraft } : {}) } });
   }
 
   const activeId = typeof value.activeId === "string" && workspaceIds.has(value.activeId) ? value.activeId : workspaces[0].id;
@@ -251,7 +273,7 @@ async function saveStore(database: Db, store: WorkspaceStore, userId: string): P
           const existing = previousByLegacyId.get(habit.id);
           const id = existing?._id instanceof ObjectId ? existing._id : new ObjectId();
           habitIds.set(habit.id, id);
-          return { _id: id, userId, workspaceId, legacyId: habit.id, name: habit.name, category: habit.category, goal: habit.goal, emoji: habit.emoji, tint: habit.tint, ...(habit.deadline ? { deadline: habit.deadline } : {}), startDate: habit.startDate, schedule: habit.schedule, recurrence: habit.recurrence, ...(habit.reminder ? { reminder: habit.reminder } : {}), archived: false, sortOrder: index, createdAt: existing?.createdAt ?? new Date(habit.createdAt), updatedAt: now, version: (existing?.version || 0) + 1 };
+          return { _id: id, userId, workspaceId, legacyId: habit.id, name: habit.name, category: habit.category, goal: habit.goal, ...(habit.microGoal ? { microGoal: habit.microGoal } : {}), emoji: habit.emoji, tint: habit.tint, ...(habit.deadline ? { deadline: habit.deadline } : {}), startDate: habit.startDate, schedule: habit.schedule, recurrence: habit.recurrence, ...(habit.reminder ? { reminder: habit.reminder } : {}), archived: false, sortOrder: index, createdAt: existing?.createdAt ?? new Date(habit.createdAt), updatedAt: now, version: (existing?.version || 0) + 1 };
         });
 
         const keptLegacyIds = new Set(workspace.state.habits.map(({ id }) => id));
@@ -344,6 +366,7 @@ async function saveStore(database: Db, store: WorkspaceStore, userId: string): P
           theme: workspace.state.settings.theme,
           startPage: workspace.state.settings.startPage,
           reminderPreferences: workspace.state.settings.reminderPreferences,
+          ...(workspace.state.settings.streakInsurance ? { streakInsurance: workspace.state.settings.streakInsurance } : {}),
           createdAt: existingSettings?.createdAt ?? now,
           updatedAt: now,
           version: (existingSettings?.version || 0) + 1,
@@ -391,7 +414,7 @@ async function readStore(database: Db, userId: string): Promise<WorkspaceStore |
       const workspaceHabits = habits.filter((habit) => habit.workspaceId.equals(workspaceId));
       const workspaceRoutines = routines.filter((routine) => routine.workspaceId.equals(workspaceId));
       const habitIdByObjectId = new Map(workspaceHabits.map((habit) => [habit._id?.toHexString(), habit.legacyId]));
-      const checks: Record<string, Record<string, "pending" | "completed" | "skipped" | "missed">> = {};
+      const checks: Record<string, Record<string, "pending" | "completed" | "skipped" | "missed" | "micro" | "repaired">> = {};
       const checkUpdates: Record<string, Record<string, string>> = {};
       const checkReasons: Record<string, Record<string, NormalizedReason>> = {};
       completions.filter((completion) => completion.workspaceId.equals(workspaceId)).forEach((completion) => {
@@ -417,14 +440,14 @@ async function readStore(database: Db, userId: string): Promise<WorkspaceStore |
         id: workspace.legacyId,
         name: workspace.name,
         state: {
-          habits: workspaceHabits.map((habit) => ({ id: habit.legacyId, createdAt: habit.createdAt.toISOString(), ...(habit.startDate ? { startDate: habit.startDate } : {}), name: habit.name, category: habit.category, goal: habit.goal, emoji: habit.emoji, tint: habit.tint, ...(habit.deadline ? { deadline: habit.deadline } : {}), schedule: habit.schedule, recurrence: habit.recurrence ?? normalizeRecurrence(null, habit.schedule), ...(habit.reminder ? { reminder: habit.reminder } : {}), streak: 0 })),
+          habits: workspaceHabits.map((habit) => ({ id: habit.legacyId, createdAt: habit.createdAt.toISOString(), ...(habit.startDate ? { startDate: habit.startDate } : {}), name: habit.name, category: habit.category, goal: habit.goal, ...(habit.microGoal ? { microGoal: habit.microGoal } : {}), emoji: habit.emoji, tint: habit.tint, ...(habit.deadline ? { deadline: habit.deadline } : {}), schedule: habit.schedule, recurrence: habit.recurrence ?? normalizeRecurrence(null, habit.schedule), ...(habit.reminder ? { reminder: habit.reminder } : {}), streak: 0 })),
           routines: workspaceRoutines.map((routine) => ({ id: routine.legacyId, name: routine.name, description: routine.description, accent: routine.accent, items: routine.items, createdAt: routine.createdAt.toISOString(), updatedAt: routine.updatedAt.toISOString() })),
           checks,
           checkUpdates,
           checkReasons,
           entries: entries.filter((entry) => entry.workspaceId.equals(workspaceId)).map((entry) => ({ date: entry.date, note: entry.note, mood: entry.mood })),
           goals: goals.filter((goal) => goal.workspaceId.equals(workspaceId)).map(({ legacyId, title, description, targetValue, currentValue, unit, startDate, targetDate, status, linkedHabitIds }) => ({ id: legacyId, title, description, targetValue, currentValue, unit, startDate, targetDate, status, linkedHabitIds })),
-          settings: { theme: workspaceSettings?.theme === "dark" ? "dark" : "light", startPage, reminderPreferences: validateReminderPreferences(workspaceSettings?.reminderPreferences) ?? validateReminderPreferences({})! },
+          settings: { theme: workspaceSettings?.theme === "dark" ? "dark" : "light", startPage, reminderPreferences: validateReminderPreferences(workspaceSettings?.reminderPreferences) ?? validateReminderPreferences({})!, ...(workspaceSettings?.streakInsurance ? { streakInsurance: workspaceSettings.streakInsurance } : {}) },
           ...(isRecord(journalDraft) ? { journalDraft } : {}),
         },
       };
