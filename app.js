@@ -1237,6 +1237,81 @@ function renderInsights() {
   renderAutopsyInsights();
   renderResilienceBreakdown();
   renderCorrelationInsights();
+  setupInsightSubnav(percent);
+}
+
+function switchInsightTab(tabName, scrollIntoView = false) {
+  const validTabs = ['overview', 'performance', 'resilience', 'synergy', 'all'];
+  const target = validTabs.includes(tabName) ? tabName : 'overview';
+  
+  const insightView = document.querySelector('.page-view[data-view="insights"]');
+  if (insightView) {
+    insightView.dataset.insightActive = target;
+  }
+  
+  document.querySelectorAll('.insight-nav-tab').forEach((tab) => {
+    const isCurrent = tab.dataset.insightTab === target;
+    tab.classList.toggle('active', isCurrent);
+    tab.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+  });
+
+  document.querySelectorAll('.insight-tab-pane').forEach((pane) => {
+    if (target === 'all') {
+      pane.classList.add('active');
+    } else {
+      pane.classList.toggle('active', pane.dataset.insightPane === target);
+    }
+  });
+
+  try {
+    sessionStorage.setItem('habitual-insight-tab', target);
+  } catch (e) {}
+
+  if (scrollIntoView) {
+    const subnav = $('#insight-subnav');
+    if (subnav) {
+      subnav.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+}
+
+let insightSubnavInitialized = false;
+function setupInsightSubnav(completionPercent = null) {
+  const subnav = $('#insight-subnav');
+  if (!subnav) return;
+
+  if (completionPercent !== null) {
+    const rateEl = $('#insight-subnav-rate');
+    if (rateEl) {
+      rateEl.textContent = `${completionPercent}% hoàn thành`;
+    }
+  }
+
+  if (!insightSubnavInitialized) {
+    subnav.addEventListener('click', (event) => {
+      const tabBtn = event.target.closest('.insight-nav-tab');
+      if (!tabBtn) return;
+      const tabName = tabBtn.dataset.insightTab;
+      switchInsightTab(tabName, true);
+    });
+
+    subnav.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      const tabs = Array.from(subnav.querySelectorAll('.insight-nav-tab'));
+      const currentIndex = tabs.findIndex((t) => t.classList.contains('active'));
+      if (currentIndex === -1) return;
+      let nextIndex = event.key === 'ArrowRight' ? currentIndex + 1 : currentIndex - 1;
+      if (nextIndex < 0) nextIndex = tabs.length - 1;
+      if (nextIndex >= tabs.length) nextIndex = 0;
+      tabs[nextIndex].focus();
+      switchInsightTab(tabs[nextIndex].dataset.insightTab, true);
+    });
+
+    insightSubnavInitialized = true;
+  }
+
+  const savedTab = sessionStorage.getItem('habitual-insight-tab') || 'overview';
+  switchInsightTab(savedTab, false);
 }
 
 function renderGoals() {
@@ -1260,14 +1335,14 @@ function renderOverviewGoal() {
   const goal = state.goals[0];
   if (!goal) {
     card.innerHTML = `<div class="goal-top"><span class="goal-icon">✦</span><span class="goal-tag">YOUR NEXT GOAL</span></div><h3>Give your progress a direction</h3><button class="goal-create-link" id="overview-add-goal">＋ Create a goal</button>`;
-    $('#overview-add-goal').addEventListener('click', () => { showPage('insights'); openGoalDialog(); });
+    $('#overview-add-goal').addEventListener('click', () => { showPage('insights'); switchInsightTab('performance', true); openGoalDialog(); });
     return;
   }
   const contribution = calculateGoalContribution(goal,state.habits,state.checks,dayKey);
   const current = Number(goal.currentValue)+contribution;
   const progress = calculateGoalProgress(goal,contribution);
   card.innerHTML = `<div class="goal-top"><span class="goal-icon">✦</span><span class="goal-tag">${safeText(goal.status === 'completed' ? 'COMPLETED GOAL' : 'ACTIVE GOAL')}</span><button class="goal-menu" id="overview-open-goals" aria-label="View all goals">···</button></div><h3>${safeText(goal.title)}</h3><div class="goal-progress-label"><span>${current} / ${Number(goal.targetValue)} ${safeText(goal.unit)}</span><b>${Math.round(progress)}%</b></div><div class="goal-track"><span style="width:${progress}%"></span></div><div class="goal-foot"><span>Target ${safeText(goal.targetDate)}</span><span>${goal.linkedHabitIds.length} linked habits</span></div>`;
-  $('#overview-open-goals').addEventListener('click', () => showPage('insights'));
+  $('#overview-open-goals').addEventListener('click', () => { showPage('insights'); switchInsightTab('performance', true); });
 }
 
 function renderWeeklyReview(weekStart, weekEnd) {
@@ -1490,47 +1565,163 @@ function renderResilienceBreakdown() {
   if (!host) return;
   const metrics = calculateResilienceMetrics(state);
   const total = metrics.totalCompletions;
-  const stdPct = total ? Math.round((metrics.standardCount / total) * 100) : 100;
+  const stdPct = total ? Math.round((metrics.standardCount / total) * 100) : (metrics.standardCount > 0 ? 100 : 0);
   const microPct = total ? Math.round((metrics.microCount / total) * 100) : 0;
   const repPct = total ? Math.max(0, 100 - stdPct - microPct) : 0;
+  const circumference = Math.round(2 * Math.PI * 40 * 10) / 10;
+  const strokeOffset = Math.round((circumference - (circumference * Math.min(100, Math.max(0, metrics.resilienceRatio))) / 100) * 10) / 10;
 
   host.innerHTML = `
-    <div class="resilience-stats-grid">
-      <div class="resilience-metric-card">
-        <small>Standard Check-ins</small>
-        <strong>✓ ${metrics.standardCount}</strong>
-        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">100% full effort</small>
+    <div class="resilience-dashboard-card">
+      <!-- Top Hero Banner: Score Ring & Shield Inventory -->
+      <div class="resilience-hero-banner">
+        <div class="resilience-hero-left">
+          <div class="resilience-gauge-wrap">
+            <svg class="resilience-gauge-svg" viewBox="0 0 100 100" aria-hidden="true">
+              <defs>
+                <linearGradient id="resilienceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#22c55e" />
+                  <stop offset="50%" stop-color="#3b82f6" />
+                  <stop offset="100%" stop-color="#8b5cf6" />
+                </linearGradient>
+              </defs>
+              <circle class="gauge-bg" cx="50" cy="50" r="40" />
+              <circle class="gauge-fill" cx="50" cy="50" r="40" style="stroke-dasharray: ${circumference}; stroke-dashoffset: ${strokeOffset};" />
+            </svg>
+            <div class="gauge-center">
+              <span class="gauge-value">${metrics.resilienceRatio}<sup>%</sup></span>
+              <span class="gauge-sub">Độ bền</span>
+            </div>
+          </div>
+          <div class="resilience-hero-info">
+            <div class="resilience-hero-tag">
+              <span class="shield-pulse-dot"></span>
+              <span>BẢO VỆ ĐỘ BỀN STREAK</span>
+            </div>
+            <h3>${metrics.resilienceRatio >= 25 ? 'Độ bền thói quen rất cao!' : metrics.totalCompletions > 0 ? 'Đang bảo toàn đà phát triển ổn định' : 'Hệ thống bảo hiểm streak sẵn sàng'}</h3>
+            <p>Khi gặp ngày bận rộn hay mệt mỏi, Micro-Habits (2 phút) và Khiên bảo hiểm 48h sẽ bảo vệ chuỗi thói quen không bị gián đoạn.</p>
+          </div>
+        </div>
+
+        <div class="resilience-shield-inventory">
+          <div class="inventory-head">
+            <span class="inventory-title">KHIÊN BẢO VỆ STREAK</span>
+            <span class="inventory-count">${metrics.availableShields}/${metrics.maxShields} Sẵn sàng</span>
+          </div>
+          <div class="shield-token-track">
+            ${Array.from({ length: metrics.maxShields }, (_, i) => {
+              const isFilled = i < metrics.availableShields;
+              return `<div class="shield-token-pill ${isFilled ? 'is-active' : 'is-empty'}" title="${isFilled ? 'Khiên bảo vệ sẵn sàng tự kích hoạt' : 'Khiên trống'}">
+                <span class="shield-icon">${isFilled ? '🛡️' : '⚪'}</span>
+                <span class="shield-label">${isFilled ? 'Sẵn sàng' : 'Chưa có'}</span>
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="inventory-hint">Tự động cứu chuỗi khi quên check-in trong vòng 48h.</div>
+        </div>
       </div>
-      <div class="resilience-metric-card">
-        <small>⚡ Micro-Habit Wins</small>
-        <strong>⚡ ${metrics.microCount}</strong>
-        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">2-min streak preservers</small>
+
+      <!-- 3 Visual Metric Tiles -->
+      <div class="resilience-stat-cards-grid">
+        <div class="resilience-stat-box card-standard">
+          <div class="stat-box-icon mint-glow">✓</div>
+          <div class="stat-box-body">
+            <div class="stat-box-top">
+              <span class="stat-box-title">Chuẩn 100% mục tiêu</span>
+              <span class="stat-box-pct mint">${stdPct}%</span>
+            </div>
+            <div class="stat-box-number">
+              <strong>${metrics.standardCount}</strong>
+              <small>lần hoàn thành</small>
+            </div>
+            <div class="stat-box-bar">
+              <div class="bar-fill mint" style="width: ${Math.max(6, stdPct)}%"></div>
+            </div>
+            <span class="stat-box-desc">Nỗ lực tối đa theo kế hoạch ban đầu</span>
+          </div>
+        </div>
+
+        <div class="resilience-stat-box card-micro">
+          <div class="stat-box-icon amber-glow">⚡</div>
+          <div class="stat-box-body">
+            <div class="stat-box-top">
+              <span class="stat-box-title">Micro-Habit đàn hồi (2m)</span>
+              <span class="stat-box-pct amber">${microPct}%</span>
+            </div>
+            <div class="stat-box-number">
+              <strong>${metrics.microCount}</strong>
+              <small>lần cứu streak</small>
+            </div>
+            <div class="stat-box-bar">
+              <div class="bar-fill amber" style="width: ${Math.max(6, microPct)}%"></div>
+            </div>
+            <span class="stat-box-desc">Phiên bản hạ thấp rào cản ngày bận</span>
+          </div>
+        </div>
+
+        <div class="resilience-stat-box card-repaired">
+          <div class="stat-box-icon indigo-glow">🔧</div>
+          <div class="stat-box-body">
+            <div class="stat-box-top">
+              <span class="stat-box-title">Khôi phục chuộc streak</span>
+              <span class="stat-box-pct indigo">${repPct}%</span>
+            </div>
+            <div class="stat-box-number">
+              <strong>${metrics.repairedCount}</strong>
+              <small>lần chuộc thành công</small>
+            </div>
+            <div class="stat-box-bar">
+              <div class="bar-fill indigo" style="width: ${Math.max(6, repPct)}%"></div>
+            </div>
+            <span class="stat-box-desc">Qua thử thách bù 48h hoặc bảo hiểm</span>
+          </div>
+        </div>
       </div>
-      <div class="resilience-metric-card">
-        <small>🔧 Repaired / Redeemed</small>
-        <strong>🛡️ ${metrics.repairedCount}</strong>
-        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">Saved via insurance & challenge</small>
-      </div>
-      <div class="resilience-metric-card">
-        <small>Resilience Ratio</small>
-        <strong>${metrics.resilienceRatio}%</strong>
-        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">Active days protected</small>
-      </div>
-    </div>
-    <div class="resilience-bar-wrap">
-      <div class="resilience-bar-label">
-        <span>Total Active Check-ins: <b>${metrics.totalCompletions}</b></span>
-        <span>Shields Available: <b>${metrics.availableShields}/${metrics.maxShields}</b></span>
-      </div>
-      <div class="resilience-distribution-bar">
-        <div class="dist-fill dist-standard" style="width:${stdPct}%" title="Full Standard: ${metrics.standardCount}"></div>
-        <div class="dist-fill dist-micro" style="width:${microPct}%" title="Micro-Habits: ${metrics.microCount}"></div>
-        <div class="dist-fill dist-repaired" style="width:${repPct}%" title="Repaired: ${metrics.repairedCount}"></div>
-      </div>
-      <div class="resilience-legend">
-        <span><i class="legend-dot dot-standard"></i> Standard (${metrics.standardCount})</span>
-        <span><i class="legend-dot dot-micro"></i> Micro (${metrics.microCount})</span>
-        <span><i class="legend-dot dot-repaired"></i> Repaired (${metrics.repairedCount})</span>
+
+      <!-- Multi-segment Spectrum Track -->
+      <div class="resilience-spectrum-panel">
+        <div class="spectrum-header">
+          <div class="spectrum-title-wrap">
+            <span class="spectrum-dot"></span>
+            <strong>Cơ cấu chất lượng check-in</strong>
+          </div>
+          <span class="spectrum-total">Tổng cộng <b>${metrics.totalCompletions}</b> lần check-in</span>
+        </div>
+
+        <div class="spectrum-track-wrap">
+          <div class="spectrum-track">
+            ${total === 0 ? '<div class="spectrum-seg seg-empty" style="width:100%"><span>Chưa có check-in</span></div>' : `
+              <div class="spectrum-seg seg-standard" style="width: ${stdPct}%" title="Chuẩn 100%: ${metrics.standardCount} (${stdPct}%)">
+                ${stdPct >= 18 ? `<span>${stdPct}% Chuẩn</span>` : ''}
+              </div>
+              <div class="spectrum-seg seg-micro" style="width: ${microPct}%" title="Micro đàn hồi: ${metrics.microCount} (${microPct}%)">
+                ${microPct >= 18 ? `<span>${microPct}% Micro</span>` : ''}
+              </div>
+              <div class="spectrum-seg seg-repaired" style="width: ${repPct}%" title="Khôi phục: ${metrics.repairedCount} (${repPct}%)">
+                ${repPct >= 18 ? `<span>${repPct}% Bù</span>` : ''}
+              </div>
+            `}
+          </div>
+        </div>
+
+        <div class="spectrum-legend-chips">
+          <div class="legend-chip chip-standard">
+            <span class="chip-dot"></span>
+            <span class="chip-label">Chuẩn (${metrics.standardCount})</span>
+          </div>
+          <div class="legend-chip chip-micro">
+            <span class="chip-dot"></span>
+            <span class="chip-label">Micro (${metrics.microCount})</span>
+          </div>
+          <div class="legend-chip chip-repaired">
+            <span class="chip-dot"></span>
+            <span class="chip-label">Khôi phục (${metrics.repairedCount})</span>
+          </div>
+          <div class="legend-chip chip-shielded">
+            <span class="chip-dot"></span>
+            <span class="chip-label">Khiên bảo vệ (${metrics.availableShields}/${metrics.maxShields})</span>
+          </div>
+        </div>
       </div>
     </div>
   `;
@@ -2134,13 +2325,30 @@ function renderJournal() {
 }
 
 function showPage(pageName) {
+  let cleanPage = pageName;
+  let targetTab = null;
+  if (pageName && pageName.includes('?')) {
+    const parts = pageName.split('?');
+    cleanPage = parts[0];
+    const params = new URLSearchParams(parts[1]);
+    targetTab = params.get('tab');
+  }
+  if (pageName && pageName.startsWith('insights-')) {
+    cleanPage = 'insights';
+    targetTab = pageName.replace('insights-', '');
+  }
+
   const validPages = ['overview', 'habits', 'insights', 'journal', 'settings'];
-  const page = validPages.includes(pageName) ? pageName : 'overview';
+  const page = validPages.includes(cleanPage) ? cleanPage : 'overview';
   document.querySelectorAll('.page-view').forEach((view) => view.classList.toggle('active', view.dataset.view === page));
   document.querySelectorAll('.nav-item[data-page]').forEach((link) => link.classList.toggle('active', link.dataset.page === page));
   const labels = { overview: 'Overview', habits: 'My habits', insights: 'Insights', journal: 'Journal', settings: 'Settings' };
   $('#page-breadcrumb').textContent = labels[page];
   document.title = `${labels[page]} · Habitual`;
+
+  if (page === 'insights' && targetTab) {
+    switchInsightTab(targetTab, true);
+  }
 }
 
 function applySettingsSearch(query) {
@@ -2594,7 +2802,17 @@ $('#clear-data').addEventListener('click', () => {
 let pendingMood = '';
 const initialPage = location.hash.slice(1) || state.settings.startPage || 'overview';
 showPage(initialPage);
-if (new URLSearchParams(location.search).get('focus') === 'weekly-review') setTimeout(() => $('#weekly-review-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+const searchFocus = new URLSearchParams(location.search).get('focus');
+if (searchFocus === 'weekly-review') {
+  switchInsightTab('performance');
+  setTimeout(() => $('#weekly-review-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+} else if (searchFocus === 'autopsy') {
+  switchInsightTab('resilience');
+  setTimeout(() => $('#habit-autopsy-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+} else if (searchFocus === 'correlation' || searchFocus === 'keystone') {
+  switchInsightTab('synergy');
+  setTimeout(() => $('#correlation-insights-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
 window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 function handleNotificationAction(action, habitId, date) {
   if (!habitId || !date || !state.habits.some((habit) => habit.id === habitId)) return;
@@ -2629,6 +2847,7 @@ $('#recovery-message').addEventListener('click', (event) => {
   }
   if (event.target.closest('[data-recovery-autopsy]')) {
     showPage('insights');
+    switchInsightTab('resilience', true);
     setTimeout(() => $('#habit-autopsy-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     return;
   }

@@ -132,18 +132,168 @@
           <div class="panel-card habit-manager"><div class="panel-heading"><div><h2>Your routine</h2><p>Manage the small things that add up.</p></div><label class="select-wrap">Category <select id="habit-filter"><option value="all">All habits</option><option value="wellness">Wellness</option><option value="mindfulness">Mindfulness</option><option value="learning">Learning</option><option value="fitness">Fitness</option><option value="lifestyle">Lifestyle</option></select></label></div><div class="managed-habits" id="managed-habits"></div></div>
           <div class="soft-note"><span>✳</span><p><strong>Start smaller than you think.</strong> A habit that's easy to repeat is a habit that has room to grow.</p></div>
         </section>
-        <section class="page-view" data-view="insights">
-          <div class="page-heading"><div><div class="eyebrow">NOTICE YOUR PROGRESS</div><h1>Your insights</h1><p class="subtitle">Every check-in is a little proof that you're showing up.</p></div><span class="range-pill">LAST 7 DAYS <span>⌄</span></span></div>
-          <div class="insight-summary" id="insight-summary"></div>
-          <section class="engine-section"><div class="panel-heading"><div><h2>Small wins to celebrate</h2><p>Milestones earned from your own check-in history.</p></div></div><div class="retention-milestones" id="retention-milestones"></div></section>
-          <div class="insight-grid"><article class="panel-card chart-panel"><div class="panel-heading"><div><h2>Your rhythm</h2><p>Habits completed each day this week.</p></div><span class="chart-key"><i></i> Completed</span></div><div class="chart-area" id="insight-chart"></div></article><article class="panel-card category-panel"><div class="panel-heading"><div><h2>By category</h2><p>Where your energy is going.</p></div></div><div id="category-breakdown"></div></article></div>
-          <article class="panel-card consistency-panel"><div class="panel-heading"><div><h2>Consistency map</h2><p>A view of your check-ins over the last four weeks.</p></div><span class="map-legend">Less <i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i> More</span></div><div class="consistency-map" id="consistency-map"></div><div class="map-footnote"><span id="active-days">0 active days</span><span>Keep collecting small wins.</span></div></article>
-          <section class="engine-section"><div class="panel-heading"><div><h2>Your goals</h2><p>Progress you can build with or without linked habits.</p></div><button class="add-button" id="add-goal">＋ Add goal</button></div><div class="goals-list" id="goals-list"></div></section>
-          <section class="engine-section" id="weekly-review-section"><div class="panel-heading"><div><h2>Weekly review</h2><p>A clear look at the week ending today.</p></div></div><div class="weekly-review" id="weekly-review"></div></section>
-          <section class="engine-section"><div class="panel-heading"><div><h2>Habit performance</h2><p>Completion, streaks, and strongest days from your history.</p></div></div><div class="habit-analytics" id="habit-analytics"></div></section>
-          <section class="engine-section" id="habit-autopsy-section"><div class="panel-heading"><div><h2>Habit Autopsy & Smart Recovery</h2><p>Analyze reasons for rest days and missed check-ins to make your routine resilient.</p></div></div><div class="autopsy-section-card" id="autopsy-insights-card"></div></section>
-          <section class="engine-section" id="resilience-breakdown-section"><div class="panel-heading"><div><h2>Streak Resilience & Elastic Balance</h2><p>How elastic micro-habits and streak insurance protected your momentum.</p></div></div><div id="resilience-insights-card"></div></section>
-          <section class="engine-section" id="correlation-insights-section"><div class="panel-heading"><div><h2>Keystone Habits & Synergy Correlations</h2><p>Identify catalyst habits that supercharge your daily consistency and discover high-impact synergies.</p></div></div><div id="correlation-insights-card"></div></section>
+        <section class="page-view" data-view="insights" data-insight-active="overview">
+          <div class="page-heading">
+            <div>
+              <div class="eyebrow">NOTICE YOUR PROGRESS</div>
+              <h1>Your insights</h1>
+              <p class="subtitle">Every check-in is a little proof that you're showing up.</p>
+            </div>
+            <span class="range-pill">LAST 7 DAYS <span>⌄</span></span>
+          </div>
+
+          <!-- Insight Sub-navigation Segmented Menu -->
+          <nav class="insight-subnav" id="insight-subnav" aria-label="Insights sub-navigation" role="tablist">
+            <div class="insight-subnav-scroll">
+              <button type="button" class="insight-nav-tab active" data-insight-tab="overview" role="tab" aria-selected="true" aria-controls="insight-pane-overview" id="insight-tab-overview" title="Tổng quan nhịp độ & thống kê">
+                <span class="insight-tab-icon">📈</span>
+                <span class="insight-tab-title">Tổng quan</span>
+                <span class="insight-tab-count">4</span>
+              </button>
+              <button type="button" class="insight-nav-tab" data-insight-tab="performance" role="tab" aria-selected="false" aria-controls="insight-pane-performance" id="insight-tab-performance" title="Mục tiêu & Đánh giá tuần">
+                <span class="insight-tab-icon">🎯</span>
+                <span class="insight-tab-title">Hiệu suất</span>
+                <span class="insight-tab-count">3</span>
+              </button>
+              <button type="button" class="insight-nav-tab" data-insight-tab="resilience" role="tab" aria-selected="false" aria-controls="insight-pane-resilience" id="insight-tab-resilience" title="Habit Autopsy & Phục hồi streak">
+                <span class="insight-tab-icon">🛡️</span>
+                <span class="insight-tab-title">Phục hồi</span>
+                <span class="insight-tab-count">2</span>
+              </button>
+              <button type="button" class="insight-nav-tab" data-insight-tab="synergy" role="tab" aria-selected="false" aria-controls="insight-pane-synergy" id="insight-tab-synergy" title="Keystone Habits & Tương quan thói quen">
+                <span class="insight-tab-icon">👑</span>
+                <span class="insight-tab-title">Keystone</span>
+                <span class="insight-tab-badge">Mới</span>
+              </button>
+              <button type="button" class="insight-nav-tab insight-nav-tab-all" data-insight-tab="all" role="tab" aria-selected="false" id="insight-tab-all" title="Hiển thị toàn bộ các mục">
+                <span class="insight-tab-icon">📋</span>
+                <span class="insight-tab-title">Tất cả</span>
+                <span class="insight-tab-count">10</span>
+              </button>
+            </div>
+            <div class="insight-subnav-meta">
+              <span class="insight-subnav-indicator" id="insight-subnav-indicator">
+                <span class="pulse-indicator"></span>
+                <strong id="insight-subnav-rate">0% tuần này</strong>
+              </span>
+            </div>
+          </nav>
+
+          <!-- Tab Pane 1: Overview & Rhythm -->
+          <div class="insight-tab-pane active" id="insight-pane-overview" data-insight-pane="overview" role="tabpanel" aria-labelledby="insight-tab-overview">
+            <div class="insight-summary" id="insight-summary"></div>
+            <section class="engine-section" id="milestones-section">
+              <div class="panel-heading">
+                <div>
+                  <h2>Small wins to celebrate</h2>
+                  <p>Milestones earned from your own check-in history.</p>
+                </div>
+              </div>
+              <div class="retention-milestones" id="retention-milestones"></div>
+            </section>
+            <div class="insight-grid" id="rhythm-category-grid">
+              <article class="panel-card chart-panel">
+                <div class="panel-heading">
+                  <div>
+                    <h2>Your rhythm</h2>
+                    <p>Habits completed each day this week.</p>
+                  </div>
+                  <span class="chart-key"><i></i> Completed</span>
+                </div>
+                <div class="chart-area" id="insight-chart"></div>
+              </article>
+              <article class="panel-card category-panel">
+                <div class="panel-heading">
+                  <div>
+                    <h2>By category</h2>
+                    <p>Where your energy is going.</p>
+                  </div>
+                </div>
+                <div id="category-breakdown"></div>
+              </article>
+            </div>
+            <article class="panel-card consistency-panel" id="consistency-map-card">
+              <div class="panel-heading">
+                <div>
+                  <h2>Consistency map</h2>
+                  <p>A view of your check-ins over the last four weeks.</p>
+                </div>
+                <span class="map-legend">Less <i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i> More</span>
+              </div>
+              <div class="consistency-map" id="consistency-map"></div>
+              <div class="map-footnote">
+                <span id="active-days">0 active days</span>
+                <span>Keep collecting small wins.</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Tab Pane 2: Performance & Goals -->
+          <div class="insight-tab-pane" id="insight-pane-performance" data-insight-pane="performance" role="tabpanel" aria-labelledby="insight-tab-performance">
+            <section class="engine-section" id="goals-section">
+              <div class="panel-heading">
+                <div>
+                  <h2>Your goals</h2>
+                  <p>Progress you can build with or without linked habits.</p>
+                </div>
+                <button class="add-button" id="add-goal">＋ Add goal</button>
+              </div>
+              <div class="goals-list" id="goals-list"></div>
+            </section>
+            <section class="engine-section" id="weekly-review-section">
+              <div class="panel-heading">
+                <div>
+                  <h2>Weekly review</h2>
+                  <p>A clear look at the week ending today.</p>
+                </div>
+              </div>
+              <div class="weekly-review" id="weekly-review"></div>
+            </section>
+            <section class="engine-section" id="habit-analytics-section">
+              <div class="panel-heading">
+                <div>
+                  <h2>Habit performance</h2>
+                  <p>Completion, streaks, and strongest days from your history.</p>
+                </div>
+              </div>
+              <div class="habit-analytics" id="habit-analytics"></div>
+            </section>
+          </div>
+
+          <!-- Tab Pane 3: Resilience & Recovery -->
+          <div class="insight-tab-pane" id="insight-pane-resilience" data-insight-pane="resilience" role="tabpanel" aria-labelledby="insight-tab-resilience">
+            <section class="engine-section" id="habit-autopsy-section">
+              <div class="panel-heading">
+                <div>
+                  <h2>Habit Autopsy & Smart Recovery</h2>
+                  <p>Analyze reasons for rest days and missed check-ins to make your routine resilient.</p>
+                </div>
+              </div>
+              <div class="autopsy-section-card" id="autopsy-insights-card"></div>
+            </section>
+            <section class="engine-section" id="resilience-breakdown-section">
+              <div class="panel-heading">
+                <div>
+                  <h2>Streak Resilience & Elastic Balance</h2>
+                  <p>How elastic micro-habits and streak insurance protected your momentum.</p>
+                </div>
+              </div>
+              <div id="resilience-insights-card"></div>
+            </section>
+          </div>
+
+          <!-- Tab Pane 4: Keystone & Synergies -->
+          <div class="insight-tab-pane" id="insight-pane-synergy" data-insight-pane="synergy" role="tabpanel" aria-labelledby="insight-tab-synergy">
+            <section class="engine-section" id="correlation-insights-section">
+              <div class="panel-heading">
+                <div>
+                  <h2>Keystone Habits & Synergy Correlations</h2>
+                  <p>Identify catalyst habits that supercharge your daily consistency and discover high-impact synergies.</p>
+                </div>
+              </div>
+              <div id="correlation-insights-card"></div>
+            </section>
+          </div>
         </section>
         <section class="page-view" data-view="journal">
           <div class="page-heading journal-hero">
