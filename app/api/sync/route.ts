@@ -42,12 +42,14 @@ type NormalizedRoutine = { id: string; name: string; description: string; accent
 type NormalizedGoal = { id: string; title: string; description: string; targetValue: number; currentValue: number; unit: string; startDate: string; targetDate: string; status: "active" | "completed"; linkedHabitIds: string[] };
 type NormalizedEntry = { date: string; note: string; mood: JournalMood };
 type NormalizedProfile = { name: string; email: string };
+type NormalizedReason = { reason: string; note?: string };
 type NormalizedState = {
   habits: NormalizedHabit[];
   routines: NormalizedRoutine[];
   routinesProvided?: boolean;
   checks: Record<string, Record<string, "pending" | "completed" | "skipped" | "missed">>;
   checkUpdates: Record<string, Record<string, string>>;
+  checkReasons?: Record<string, Record<string, NormalizedReason>>;
   entries: NormalizedEntry[];
   goals: NormalizedGoal[];
   settings: { theme: "light" | "dark"; startPage: "overview" | "habits" | "insights" | "journal"; reminderPreferences: { enabled: boolean; timezone: string; soundEnabled: boolean; missedHabits: boolean; quietHours: { enabled: boolean; start: string; end: string }; weeklyReview: { enabled: boolean; day: number; time: string } } };
@@ -72,7 +74,7 @@ function parseStore(value: unknown): WorkspaceStore | null {
     if (typeof rawWorkspace.name !== "string" || !rawWorkspace.name.trim() || rawWorkspace.name.trim().length > 64 || !isRecord(rawWorkspace.state)) return null;
     workspaceIds.add(rawWorkspace.id);
     const rawState = rawWorkspace.state;
-    if (Object.keys(rawState).some((key) => !["habits", "routines", "checks", "checkUpdates", "entries", "goals", "settings", "journalDraft"].includes(key)) || !Array.isArray(rawState.habits) || rawState.habits.length > 200 || !Array.isArray(rawState.entries) || rawState.entries.length > 10000 || (rawState.goals !== undefined && (!Array.isArray(rawState.goals) || rawState.goals.length > 200)) || (rawState.routines !== undefined && (!Array.isArray(rawState.routines) || rawState.routines.length > 100))) return null;
+    if (Object.keys(rawState).some((key) => !["habits", "routines", "checks", "checkUpdates", "checkReasons", "entries", "goals", "settings", "journalDraft"].includes(key)) || !Array.isArray(rawState.habits) || rawState.habits.length > 200 || !Array.isArray(rawState.entries) || rawState.entries.length > 10000 || (rawState.goals !== undefined && (!Array.isArray(rawState.goals) || rawState.goals.length > 200)) || (rawState.routines !== undefined && (!Array.isArray(rawState.routines) || rawState.routines.length > 100))) return null;
 
     const habits: NormalizedHabit[] = [];
     const habitIds = new Set<string>();
@@ -145,6 +147,27 @@ function parseStore(value: unknown): WorkspaceStore | null {
       checkUpdates[date] = dayUpdates;
     }
 
+    const checkReasons: Record<string, Record<string, NormalizedReason>> = {};
+    if (rawState.checkReasons !== undefined) {
+      if (!isRecord(rawState.checkReasons)) return null;
+      for (const [date, rawReasons] of Object.entries(rawState.checkReasons)) {
+        if (!isDateKey(date) || !isRecord(rawReasons)) return null;
+        const dayReasons: Record<string, NormalizedReason> = {};
+        for (const [habitId, reasonVal] of Object.entries(rawReasons)) {
+          if (!habitIds.has(habitId)) return null;
+          if (typeof reasonVal === "string" && reasonVal.length <= 64) {
+            dayReasons[habitId] = { reason: reasonVal };
+          } else if (isRecord(reasonVal) && typeof reasonVal.reason === "string" && reasonVal.reason.length <= 64) {
+            const note = typeof reasonVal.note === "string" && reasonVal.note.length <= 200 ? reasonVal.note : undefined;
+            dayReasons[habitId] = { reason: reasonVal.reason, ...(note ? { note } : {}) };
+          } else {
+            return null;
+          }
+        }
+        checkReasons[date] = dayReasons;
+      }
+    }
+
     const entries: NormalizedEntry[] = [];
     const entryDates = new Set<string>();
     for (const rawEntry of rawState.entries) {
@@ -180,7 +203,7 @@ function parseStore(value: unknown): WorkspaceStore | null {
       const mood = typeof rawState.journalDraft.mood === "string" && moods.has(rawState.journalDraft.mood as JournalMood) ? rawState.journalDraft.mood as JournalMood : "";
       journalDraft = { date: rawState.journalDraft.date as string, note: rawState.journalDraft.note as string, mood };
     }
-    workspaces.push({ id: rawWorkspace.id, name: rawWorkspace.name.trim(), state: { habits, routines, routinesProvided: rawState.routines !== undefined, checks, checkUpdates, entries, goals, settings: { theme, startPage, reminderPreferences }, ...(journalDraft ? { journalDraft } : {}) } });
+    workspaces.push({ id: rawWorkspace.id, name: rawWorkspace.name.trim(), state: { habits, routines, routinesProvided: rawState.routines !== undefined, checks, checkUpdates, checkReasons, entries, goals, settings: { theme, startPage, reminderPreferences }, ...(journalDraft ? { journalDraft } : {}) } });
   }
 
   const activeId = typeof value.activeId === "string" && workspaceIds.has(value.activeId) ? value.activeId : workspaces[0].id;
@@ -257,18 +280,36 @@ async function saveStore(database: Db, store: WorkspaceStore, userId: string): P
         for (const [date, dayChecks] of Object.entries(workspace.state.checks)) {
           for (const [legacyHabitId, completed] of Object.entries(dayChecks)) {
             const habitId = habitIds.get(legacyHabitId);
-            if (habitId) completions.push({ userId, workspaceId, habitId, date, completed: completed === "completed", status: completed, createdAt: now, updatedAt: new Date(workspace.state.checkUpdates[date]?.[legacyHabitId] || now.toISOString()), version: 1 });
+            if (habitId) {
+              const reasonObj = workspace.state.checkReasons?.[date]?.[legacyHabitId];
+              completions.push({
+                userId, workspaceId, habitId, date, completed: completed === "completed", status: completed,
+                ...(reasonObj?.reason ? { reason: reasonObj.reason } : {}),
+                ...(reasonObj?.note ? { reasonNote: reasonObj.note } : {}),
+                createdAt: now,
+                updatedAt: new Date(workspace.state.checkUpdates[date]?.[legacyHabitId] || now.toISOString()),
+                version: 1
+              });
+            }
           }
         }
         for (const completion of completions) {
-          const { userId: completionUserId, workspaceId: completionWorkspaceId, habitId, date, completed, status, updatedAt } = completion;
+          const { userId: completionUserId, workspaceId: completionWorkspaceId, habitId, date, completed, status, reason, reasonNote, updatedAt } = completion;
           const completionCollection = database.collection<HabitCompletionDocument>("habitCompletions");
           const completionFilter = userScopedFilter(completionUserId, { workspaceId: completionWorkspaceId, habitId, date });
           const current = await completionCollection.findOne(completionFilter, { session });
-          if (!shouldApplyCompletion(current ? { completed: current.status ? current.status === "completed" : current.completed, status: current.status, updatedAt: current.updatedAt } : null, { completed, status, updatedAt })) continue;
+          if (!shouldApplyCompletion(current ? { completed: current.status ? current.status === "completed" : current.completed, status: current.status, reason: current.reason, reasonNote: current.reasonNote, updatedAt: current.updatedAt } : null, { completed, status, reason, reasonNote, updatedAt })) continue;
           await completionCollection.updateOne(
             completionFilter,
-            { $set: { completed, status, updatedAt }, $inc: { version: 1 }, $setOnInsert: { userId: completionUserId, workspaceId: completionWorkspaceId, habitId, date, createdAt: now } },
+            {
+              $set: {
+                completed, status, updatedAt,
+                ...(reason !== undefined ? { reason } : {}),
+                ...(reasonNote !== undefined ? { reasonNote } : {}),
+              },
+              $inc: { version: 1 },
+              $setOnInsert: { userId: completionUserId, workspaceId: completionWorkspaceId, habitId, date, createdAt: now }
+            },
             { upsert: true, session },
           );
         }
@@ -352,11 +393,18 @@ async function readStore(database: Db, userId: string): Promise<WorkspaceStore |
       const habitIdByObjectId = new Map(workspaceHabits.map((habit) => [habit._id?.toHexString(), habit.legacyId]));
       const checks: Record<string, Record<string, "pending" | "completed" | "skipped" | "missed">> = {};
       const checkUpdates: Record<string, Record<string, string>> = {};
+      const checkReasons: Record<string, Record<string, NormalizedReason>> = {};
       completions.filter((completion) => completion.workspaceId.equals(workspaceId)).forEach((completion) => {
         const habitLegacyId = habitIdByObjectId.get(completion.habitId.toHexString());
         if (habitLegacyId) {
           (checks[completion.date] ??= {})[habitLegacyId] = completion.status ?? (completion.completed ? "completed" : "pending");
           (checkUpdates[completion.date] ??= {})[habitLegacyId] = completion.updatedAt.toISOString();
+          if (completion.reason) {
+            (checkReasons[completion.date] ??= {})[habitLegacyId] = {
+              reason: completion.reason,
+              ...(completion.reasonNote ? { note: completion.reasonNote } : {}),
+            };
+          }
         }
       });
       const workspaceSettings = settingsByWorkspace.get(String(workspaceId));
@@ -373,6 +421,7 @@ async function readStore(database: Db, userId: string): Promise<WorkspaceStore |
           routines: workspaceRoutines.map((routine) => ({ id: routine.legacyId, name: routine.name, description: routine.description, accent: routine.accent, items: routine.items, createdAt: routine.createdAt.toISOString(), updatedAt: routine.updatedAt.toISOString() })),
           checks,
           checkUpdates,
+          checkReasons,
           entries: entries.filter((entry) => entry.workspaceId.equals(workspaceId)).map((entry) => ({ date: entry.date, note: entry.note, mood: entry.mood })),
           goals: goals.filter((goal) => goal.workspaceId.equals(workspaceId)).map(({ legacyId, title, description, targetValue, currentValue, unit, startDate, targetDate, status, linkedHabitIds }) => ({ id: legacyId, title, description, targetValue, currentValue, unit, startDate, targetDate, status, linkedHabitIds })),
           settings: { theme: workspaceSettings?.theme === "dark" ? "dark" : "light", startPage, reminderPreferences: validateReminderPreferences(workspaceSettings?.reminderPreferences) ?? validateReminderPreferences({})! },

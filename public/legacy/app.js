@@ -2,6 +2,7 @@ import { calculateBestStreak, calculateCompletionRate, calculateConsistency, cal
 import { getSmartReminderSuggestion, localTimeParts, resolveHabitReminder, validateReminderPreferences, validTimezone, withinQuietHours } from './reminders.js';
 import { validateBackup } from './backup.js';
 import { createWorkspaceRepository } from './workspace-repository.js';
+import { AUTOPSY_REASONS, getReasonInfo, analyzeAutopsy } from './autopsy.js';
 const initialHabits = [
   { id: 'water', name: 'Drink 8 glasses of water', category: 'wellness', goal: '8 glasses', emoji: '💧', tint: '#edf5f4', streak: 0 },
   { id: 'meditate', name: 'Morning meditation', category: 'mindfulness', goal: '10 min', emoji: '☀️', tint: '#fff4e6', streak: 0 },
@@ -106,6 +107,7 @@ function normalizeState(value) {
   });
   if (!result.checks || typeof result.checks !== 'object') result.checks = {};
   if (!result.checkUpdates || typeof result.checkUpdates !== 'object') result.checkUpdates = {};
+  if (!result.checkReasons || typeof result.checkReasons !== 'object') result.checkReasons = {};
   if (!result.checks[dayKey] || typeof result.checks[dayKey] !== 'object') result.checks[dayKey] = {};
   if (!Array.isArray(result.entries)) result.entries = [];
   if (!Array.isArray(result.goals)) result.goals = [];
@@ -180,6 +182,7 @@ function mergeWorkspaceStores(localStore, remoteStore) {
     localState.entries.forEach((entry) => entries.set(entry.date, entry));
     const checks = structuredClone(remoteState.checks || {});
     const checkUpdates = structuredClone(remoteState.checkUpdates || {});
+    const checkReasons = structuredClone(remoteState.checkReasons || {});
     Object.entries(localState.checks || {}).forEach(([date, localChecks]) => {
       Object.entries(localChecks).forEach(([habitId, completed]) => {
         const localUpdated = Date.parse(localState.checkUpdates?.[date]?.[habitId] || '');
@@ -188,6 +191,11 @@ function mergeWorkspaceStores(localStore, remoteStore) {
           (checks[date] ||= {})[habitId] = completed;
           const updatedAt = localState.checkUpdates?.[date]?.[habitId];
           if (updatedAt) (checkUpdates[date] ||= {})[habitId] = updatedAt;
+          if (localState.checkReasons?.[date]?.[habitId]) {
+            (checkReasons[date] ||= {})[habitId] = localState.checkReasons[date][habitId];
+          } else if (checkReasons[date]?.[habitId] && completed !== 'skipped') {
+            delete checkReasons[date][habitId];
+          }
         }
       });
     });
@@ -197,7 +205,7 @@ function mergeWorkspaceStores(localStore, remoteStore) {
       state: {
         ...remoteState,
         ...localState,
-        habits: [...habits.values()], routines: [...routines.values()], entries: [...entries.values()], checks, checkUpdates,
+        habits: [...habits.values()], routines: [...routines.values()], entries: [...entries.values()], checks, checkUpdates, checkReasons,
         journalDraft: localState.journalDraft || remoteState.journalDraft,
       },
     });
@@ -699,16 +707,26 @@ function renderHabits() {
     return;
   }
   habitList.innerHTML = todayHabits.map((habit) => {
-    const done = state.checks[dayKey]?.[habit.id] === 'completed';
+    const status = state.checks[dayKey]?.[habit.id];
+    const done = status === 'completed';
+    const isSkipped = status === 'skipped';
     const category = safeText(habit.category || 'lifestyle');
     const goal = safeText(habit.goal || 'Daily');
     const deadline = habit.deadline ? ` · Due ${safeText(formatDeadline(habit.deadline))}` : '';
     const hasReminder = Boolean(resolveHabitReminder(habit, state.settings.reminderPreferences));
-    return `<article class="habit-row${done ? ' is-done' : ''}">
+    const reasonEntry = state.checkReasons?.[dayKey]?.[habit.id];
+    const reasonKey = typeof reasonEntry === 'string' ? reasonEntry : reasonEntry?.reason || '';
+    const reasonInfo = isSkipped && reasonKey ? getReasonInfo(reasonKey) : null;
+    return `<article class="habit-row${done ? ' is-done' : ''}${isSkipped ? ' is-skipped' : ''}">
       <div class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</div>
-      <div class="habit-info"><div class="habit-title">${safeText(habit.name)}</div><div class="habit-meta"><b>${goal}</b> · ${category}${deadline}</div></div>
+      <div class="habit-info">
+        <div class="habit-title">${safeText(habit.name)}${reasonInfo ? `<button type="button" class="autopsy-badge-pill" data-open-autopsy="${safeText(habit.id)}" title="Rest day reason: ${safeText(reasonInfo.fullLabel)} · Click to edit">${reasonInfo.icon} ${safeText(reasonInfo.label)}</button>` : ''}</div>
+        <div class="habit-meta"><b>${goal}</b> · ${category}${deadline}</div>
+      </div>
       <div class="habit-streak"><span>♨</span> ${currentStreak(habit.id)} day streak</div>
-      <button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? 'Undo' : 'Complete'} ${safeText(habit.name)}" aria-pressed="${done}">${done ? '✓' : ''}</button><button class="skip-button" data-skip-habit="${safeText(habit.id)}" aria-label="Skip ${safeText(habit.name)} today" title="Take a rest day">Skip</button>${hasReminder ? `<button class="snooze-button" data-snooze-habit="${safeText(habit.id)}" aria-label="Snooze ${safeText(habit.name)} reminder for 10 minutes">Snooze</button>` : ''}
+      <button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? 'Undo' : 'Complete'} ${safeText(habit.name)}" aria-pressed="${done}">${done ? '✓' : ''}</button>
+      <button class="skip-button" data-skip-habit="${safeText(habit.id)}" aria-label="${isSkipped ? 'Remove rest day for' : 'Skip'} ${safeText(habit.name)}" title="${isSkipped ? 'Rest day active (preserves streak). Click to resume.' : 'Take an intentional rest day'}">${isSkipped ? 'Resting' : 'Skip'}</button>
+      ${hasReminder ? `<button class="snooze-button" data-snooze-habit="${safeText(habit.id)}" aria-label="Snooze ${safeText(habit.name)} reminder for 10 minutes">Snooze</button>` : ''}
     </article>`;
   }).join('');
   updateOverviewFilterButton();
@@ -786,11 +804,17 @@ function currentStreak(habitId) {
   return habit ? calculateCurrentStreak(habit, state.checks, dayKey) : 0;
 }
 
-function updateOccurrence(habitId, status, targetDate = dayKey) {
+function updateOccurrence(habitId, status, targetDate = dayKey, reason = null, note = '') {
   const habit = state.habits.find((item) => item.id === habitId);
   if (!habit || !isHabitScheduledOnDate(habit, targetDate)) return;
   (state.checks[targetDate] ||= {})[habitId] = status;
   (state.checkUpdates[targetDate] ||= {})[habitId] = new Date().toISOString();
+  if (status === 'skipped' && reason) {
+    (state.checkReasons ||= {})[targetDate] ||= {};
+    state.checkReasons[targetDate][habitId] = { reason, note: note || '' };
+  } else if (status !== 'skipped' && state.checkReasons?.[targetDate]?.[habitId]) {
+    delete state.checkReasons[targetDate][habitId];
+  }
   render();
 }
 
@@ -798,7 +822,15 @@ function renderRetention() {
   const recovery = $('#recovery-message');
   const week = getLastDays(8).slice(0, 7).map(dateKey);
   const missed = week.reduce((count, date) => count + dueHabits(new Date(`${date}T12:00:00`)).filter((habit) => !['completed', 'skipped'].includes(getOccurrenceStatus(state, habit.id, date, dayKey))).length, 0);
-  if (recovery) recovery.innerHTML = missed ? `<div class="recovery-card"><span aria-hidden="true">✳</span><div><strong>You missed ${missed} scheduled ${missed === 1 ? 'habit' : 'habits'} this week.</strong><p>Start again today. One small step is enough.</p></div><button type="button" data-recovery-today>See today’s habits</button></div>` : '';
+  const autopsy = analyzeAutopsy(state, { lookbackDays: 7, todayKey: dayKey });
+  if (recovery) {
+    if (missed > 0 || autopsy.skippedCount > 0) {
+      const topObstacleText = autopsy.topReason ? ` · Main reason: <b>${autopsy.topReason.icon} ${safeText(autopsy.topReason.label)}</b>` : '';
+      recovery.innerHTML = `<div class="recovery-card"><span aria-hidden="true">✳</span><div><strong>You had ${missed ? `${missed} missed` : ''}${missed && autopsy.skippedCount ? ' and ' : ''}${autopsy.skippedCount ? `${autopsy.skippedCount} rest` : ''} occurrences this week.${topObstacleText}</strong><p>Consistency isn’t about being robotic—it’s learning from what gets in the way.</p></div><div class="recovery-actions" style="display:flex;gap:8px;align-items:center"><button type="button" data-recovery-today>See today’s habits</button><button type="button" class="recovery-autopsy-link" data-recovery-autopsy style="background:var(--surface,#fff);border:1px solid var(--border,#cbd5e1);padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">Habit autopsy ↗</button></div></div>`;
+    } else {
+      recovery.innerHTML = '';
+    }
+  }
   const completedDates = [...new Set(Object.entries(state.checks).filter(([, checks]) => Object.values(checks || {}).includes('completed')).map(([date]) => date))].sort();
   let bestDays = 0, run = 0, previous = '';
   for (const date of completedDates) {
@@ -974,10 +1006,14 @@ function renderManagement() {
   list.innerHTML = habits.map((habit) => {
     const status = getOccurrenceStatus(state, habit.id, dayKey, dayKey);
     const done = status === 'completed';
+    const isSkipped = status === 'skipped';
     const category = safeText(habit.category || 'lifestyle');
     const dueToday = isScheduled(habit, today);
     const deadline = habit.deadline ? ` <i>·</i> Due ${safeText(formatDeadline(habit.deadline))}` : '';
-    return `<article class="managed-habit ${done ? 'is-done' : ''}"><div class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</div><div class="managed-habit-info"><strong>${safeText(habit.name)}</strong><span>${category} <i>·</i> ${safeText(habit.goal || 'Daily')} <i>·</i> ${safeText(scheduleLabel(habit))}${deadline}</span></div><div class="managed-habit-streak"><span>♨</span> ${currentStreak(habit.id)} occurrences</div><button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? 'Undo' : 'Complete'} ${safeText(habit.name)}" aria-pressed="${done}" ${dueToday ? '' : 'disabled title="Not scheduled for today"'}>${done ? '✓' : ''}</button><button class="skip-button" data-skip-habit="${safeText(habit.id)}" aria-label="Skip ${safeText(habit.name)} today" title="Take a rest day" ${dueToday ? '' : 'disabled'}>Skip</button>${resolveHabitReminder(habit, state.settings.reminderPreferences) ? `<button class="snooze-button" data-snooze-habit="${safeText(habit.id)}" aria-label="Snooze ${safeText(habit.name)} reminder for 10 minutes">Snooze</button>` : ''}<button class="edit-habit" data-edit-habit="${safeText(habit.id)}" aria-label="Edit ${safeText(habit.name)}" title="Edit habit">✎</button><button class="remove-habit" data-remove-habit="${safeText(habit.id)}" aria-label="Remove ${safeText(habit.name)}" title="Remove habit">×</button></article>`;
+    const reasonEntry = state.checkReasons?.[dayKey]?.[habit.id];
+    const reasonKey = typeof reasonEntry === 'string' ? reasonEntry : reasonEntry?.reason || '';
+    const reasonInfo = isSkipped && reasonKey ? getReasonInfo(reasonKey) : null;
+    return `<article class="managed-habit ${done ? 'is-done' : ''}${isSkipped ? ' is-skipped' : ''}"><div class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</div><div class="managed-habit-info"><strong>${safeText(habit.name)}${reasonInfo ? `<button type="button" class="autopsy-badge-pill" data-open-autopsy="${safeText(habit.id)}" title="Rest day reason: ${safeText(reasonInfo.fullLabel)} · Click to edit">${reasonInfo.icon} ${safeText(reasonInfo.label)}</button>` : ''}</strong><span>${category} <i>·</i> ${safeText(habit.goal || 'Daily')} <i>·</i> ${safeText(scheduleLabel(habit))}${deadline}</span></div><div class="managed-habit-streak"><span>♨</span> ${currentStreak(habit.id)} occurrences</div><button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? 'Undo' : 'Complete'} ${safeText(habit.name)}" aria-pressed="${done}" ${dueToday ? '' : 'disabled title="Not scheduled for today"'}>${done ? '✓' : ''}</button><button class="skip-button" data-skip-habit="${safeText(habit.id)}" aria-label="${isSkipped ? 'Remove rest day for' : 'Skip'} ${safeText(habit.name)}" title="${isSkipped ? 'Rest day active (preserves streak). Click to resume.' : 'Take an intentional rest day'}" ${dueToday ? '' : 'disabled'}>${isSkipped ? 'Resting' : 'Skip'}</button>${resolveHabitReminder(habit, state.settings.reminderPreferences) ? `<button class="snooze-button" data-snooze-habit="${safeText(habit.id)}" aria-label="Snooze ${safeText(habit.name)} reminder for 10 minutes">Snooze</button>` : ''}<button class="edit-habit" data-edit-habit="${safeText(habit.id)}" aria-label="Edit ${safeText(habit.name)}" title="Edit habit">✎</button><button class="remove-habit" data-remove-habit="${safeText(habit.id)}" aria-label="Remove ${safeText(habit.name)}" title="Remove habit">×</button></article>`;
   }).join('');
 }
 
@@ -1138,6 +1174,7 @@ function renderInsights() {
   renderGoals();
   renderWeeklyReview(weekKeys[0], weekKeys[6]);
   renderHabitAnalytics(weekKeys[0]);
+  renderAutopsyInsights();
 }
 
 function renderGoals() {
@@ -1273,6 +1310,117 @@ function renderHabitAnalytics(weekStart) {
       <div><span style="font-weight:700;font-size:12px;color:var(--ink)">Peak ${label(weekdayStats[0])}</span><small style="display:block;margin-top:4px;color:var(--muted)">Lowest ${label(weekdayStats.at(-1))}</small></div>
     </article>`;
   }).join('') : '<div class="insights-empty">Add a habit to see performance insights.</div>';
+}
+
+function renderAutopsyInsights() {
+  const host = $('#autopsy-insights-card');
+  if (!host) return;
+
+  const analysis = analyzeAutopsy(state, { lookbackDays: 30, todayKey: dayKey });
+  if (!state.habits.length) {
+    host.innerHTML = '<p class="insights-empty">Add a habit to start tracking and analyzing patterns.</p>';
+    return;
+  }
+
+  const topObstacle = analysis.topReason;
+  const primaryObstacleHtml = topObstacle
+    ? `<strong>${topObstacle.icon} ${safeText(topObstacle.label)}</strong><small>${topObstacle.percentage}% of rest & missed days</small>`
+    : '<strong>✨ Clear rhythm</strong><small>No obstacles recorded yet</small>';
+
+  let breakdownHtml = '';
+  if (analysis.reasonBreakdown.length) {
+    breakdownHtml = `
+      <div class="autopsy-breakdown-list">
+        ${analysis.reasonBreakdown.map((r) => `
+          <div class="autopsy-breakdown-item">
+            <div class="autopsy-breakdown-meta">
+              <span class="autopsy-breakdown-label">${r.icon} ${safeText(r.label)}</span>
+              <span><b>${r.count}</b> <small style="color:var(--muted)">(${r.percentage}%)</small></span>
+            </div>
+            <div class="autopsy-breakdown-track">
+              <div class="autopsy-breakdown-fill" style="width:${Math.max(4, r.percentage)}%"></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } else {
+    breakdownHtml = '<p class="insights-empty" style="padding:10px 0">No skips or missed habits recorded in the last 30 days. Remarkable momentum!</p>';
+  }
+
+  let recsHtml = '';
+  if (analysis.recommendations.length) {
+    recsHtml = `
+      <div>
+        <div class="autopsy-section-title" style="margin-bottom:10px">Smart Recovery Recommendations</div>
+        <div class="autopsy-recommendations">
+          ${analysis.recommendations.map((rec) => `
+            <article class="autopsy-rec-card">
+              <div class="autopsy-rec-content">
+                <span class="autopsy-rec-icon" aria-hidden="true">${rec.icon}</span>
+                <div class="autopsy-rec-texts">
+                  <strong>${safeText(rec.title)}</strong>
+                  <p>${safeText(rec.description)}</p>
+                </div>
+              </div>
+              <button type="button" class="autopsy-rec-btn" data-autopsy-action="${safeText(rec.type)}" data-habit="${safeText(rec.habitId)}" ${rec.dayToToggle !== undefined ? `data-day="${rec.dayToToggle}"` : ''}>
+                ${safeText(rec.actionLabel)} <span>→</span>
+              </button>
+            </article>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  const recentRecords = analysis.records.slice(0, 5);
+  let logHtml = '';
+  if (recentRecords.length) {
+    logHtml = `
+      <div>
+        <div class="autopsy-section-title" style="margin-bottom:10px">Recent Autopsy Log</div>
+        <div class="autopsy-records-table" style="display:flex;flex-direction:column;gap:6px">
+          ${recentRecords.map((rec) => `
+            <div class="autopsy-record-row" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface-muted,#f8fafc);border-radius:10px;border:1px solid var(--border,#e2e8f0);font-size:13px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <strong>${safeText(rec.habitName)}</strong>
+                <span class="autopsy-badge-pill" style="margin:0">${rec.reasonInfo.icon} ${safeText(rec.reasonInfo.label)}</span>
+                ${rec.reasonNote ? `<span style="color:var(--muted);font-style:italic">“${safeText(rec.reasonNote)}”</span>` : ''}
+              </div>
+              <span style="font-size:12px;color:var(--muted);white-space:nowrap">${new Date(`${rec.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  host.innerHTML = `
+    <div class="autopsy-stat-cards">
+      <div class="autopsy-mini-stat">
+        <small>Primary Obstacle</small>
+        ${primaryObstacleHtml}
+      </div>
+      <div class="autopsy-mini-stat">
+        <small>Intentional Rest Days</small>
+        <strong>☕ ${analysis.skippedCount}</strong>
+        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">Streaks preserved</small>
+      </div>
+      <div class="autopsy-mini-stat">
+        <small>Unresolved Misses</small>
+        <strong>⚡ ${analysis.missedCount}</strong>
+        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">In the last 30 days</small>
+      </div>
+    </div>
+
+    <div>
+      <div class="autopsy-section-title" style="margin-bottom:10px">Obstacle Distribution (Last 30 Days)</div>
+      ${breakdownHtml}
+    </div>
+
+    ${recsHtml}
+    ${logHtml}
+  `;
 }
 
 const JOURNAL_PROMPTS = [
@@ -2013,6 +2161,7 @@ $('#clear-data').addEventListener('click', () => {
   });
   state.entries = [];
   delete state.journalDraft;
+  state.checkReasons = {};
   normalizeState(state);
   render();
   showToast('Workspace history cleared.');
@@ -2048,10 +2197,17 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 $('#add-habit-page').addEventListener('click', () => $('#add-habit').click());
 $('#habit-filter').addEventListener('change', renderManagement);
 $('#recovery-message').addEventListener('click', (event) => {
-  if (!event.target.closest('[data-recovery-today]')) return;
-  showPage('overview');
-  $('#habit-list').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  $('#habit-list').querySelector('[data-habit]:not([aria-pressed="true"])')?.focus();
+  if (event.target.closest('[data-recovery-today]')) {
+    showPage('overview');
+    $('#habit-list').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#habit-list').querySelector('[data-habit]:not([aria-pressed="true"])')?.focus();
+    return;
+  }
+  if (event.target.closest('[data-recovery-autopsy]')) {
+    showPage('insights');
+    setTimeout(() => $('#habit-autopsy-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    return;
+  }
 });
 $('#overview-filter-button').addEventListener('click', () => {
   const menu = $('#overview-filter-menu');
@@ -2091,12 +2247,21 @@ habitList.addEventListener('click', (event) => {
 $('#managed-habits').addEventListener('click', (event) => {
   const snoozeButton = event.target.closest('[data-snooze-habit]');
   if (snoozeButton) { snoozeHabit(snoozeButton.dataset.snoozeHabit); return; }
+  const autopsyButton = event.target.closest('[data-open-autopsy]');
+  if (autopsyButton) {
+    openAutopsyDialog(autopsyButton.dataset.openAutopsy, dayKey);
+    return;
+  }
   const skipButton = event.target.closest('[data-skip-habit]');
   if (skipButton) {
     const id = skipButton.dataset.skipHabit;
     const current = state.checks[dayKey]?.[id];
-    updateOccurrence(id, current === 'skipped' ? 'pending' : 'skipped');
-    showToast(current === 'skipped' ? 'Rest day removed.' : 'Rest day saved. It will not break your streak.');
+    if (current === 'skipped') {
+      updateOccurrence(id, 'pending');
+      showToast('Rest day removed.');
+    } else {
+      openAutopsyDialog(id, dayKey);
+    }
     return;
   }
   const checkButton = event.target.closest('[data-habit]');
@@ -2375,12 +2540,21 @@ dismissUpgradeCardBtn?.addEventListener('click', (event) => {
 });
 
 habitList.addEventListener('click', (event) => {
+  const autopsyBadge = event.target.closest('[data-open-autopsy]');
+  if (autopsyBadge) {
+    openAutopsyDialog(autopsyBadge.dataset.openAutopsy, dayKey);
+    return;
+  }
   const skipButton = event.target.closest('[data-skip-habit]');
   if (skipButton) {
     const id = skipButton.dataset.skipHabit;
     const current = state.checks[dayKey]?.[id];
-    updateOccurrence(id, current === 'skipped' ? 'pending' : 'skipped');
-    showToast(current === 'skipped' ? 'Rest day removed.' : 'Rest day saved. It will not break your streak.');
+    if (current === 'skipped') {
+      updateOccurrence(id, 'pending');
+      showToast('Rest day removed.');
+    } else {
+      openAutopsyDialog(id, dayKey);
+    }
     return;
   }
   const button = event.target.closest('[data-habit]');
@@ -2389,6 +2563,113 @@ habitList.addEventListener('click', (event) => {
   const wasDone = state.checks[dayKey][id] === 'completed';
   updateOccurrence(id, wasDone ? 'pending' : 'completed');
   showToast(wasDone ? 'Check-in removed. You can pick it up again tomorrow.' : 'A small win, checked off. Nice work!');
+});
+
+const autopsyDialog = $('#autopsy-dialog');
+let autopsyTargetHabitId = null;
+let autopsyTargetDate = dayKey;
+let selectedAutopsyReason = '';
+
+function openAutopsyDialog(habitId, date = dayKey) {
+  const habit = state.habits.find((h) => h.id === habitId);
+  if (!habit) return;
+
+  autopsyTargetHabitId = habitId;
+  autopsyTargetDate = date;
+
+  const existingReasonEntry = state.checkReasons?.[date]?.[habitId];
+  selectedAutopsyReason = typeof existingReasonEntry === 'string' ? existingReasonEntry : existingReasonEntry?.reason || '';
+  const existingNote = typeof existingReasonEntry === 'object' && existingReasonEntry?.note ? existingReasonEntry.note : '';
+
+  const previewEl = $('#autopsy-target-preview');
+  if (previewEl) {
+    const category = safeText(habit.category || 'lifestyle');
+    previewEl.innerHTML = `
+      <span class="target-icon" style="background:${categoryColors[category] || '#f2f1eb'};border-radius:8px;padding:4px">${categoryIcons[category] || '✨'}</span>
+      <div class="target-info">
+        <strong>${safeText(habit.name)}</strong>
+        <small>${currentStreak(habit.id)} day streak · ${safeText(habit.goal || 'Daily')}</small>
+      </div>
+    `;
+  }
+
+  const gridEl = $('#autopsy-reasons-grid');
+  if (gridEl) {
+    gridEl.innerHTML = Object.values(AUTOPSY_REASONS).map((reason) => `
+      <button type="button" class="autopsy-reason-card ${selectedAutopsyReason === reason.id ? 'is-selected' : ''}" data-autopsy-reason="${safeText(reason.id)}">
+        <span class="reason-emoji" aria-hidden="true">${reason.icon}</span>
+        <div class="reason-texts">
+          <strong>${safeText(reason.label)}</strong>
+          <small>${safeText(reason.detail)}</small>
+        </div>
+      </button>
+    `).join('');
+  }
+
+  const noteInput = $('#autopsy-note');
+  if (noteInput) noteInput.value = existingNote;
+
+  if (typeof autopsyDialog?.showModal === 'function') autopsyDialog.showModal();
+}
+
+$('#autopsy-dialog-close')?.addEventListener('click', () => autopsyDialog.close());
+autopsyDialog?.addEventListener('click', (event) => {
+  if (event.target === autopsyDialog) autopsyDialog.close();
+});
+
+$('#autopsy-reasons-grid')?.addEventListener('click', (event) => {
+  const card = event.target.closest('[data-autopsy-reason]');
+  if (!card) return;
+  selectedAutopsyReason = card.dataset.autopsyReason;
+  document.querySelectorAll('#autopsy-reasons-grid .autopsy-reason-card').forEach((el) => {
+    el.classList.toggle('is-selected', el.dataset.autopsyReason === selectedAutopsyReason);
+  });
+});
+
+$('#autopsy-quick-skip-btn')?.addEventListener('click', () => {
+  if (autopsyTargetHabitId) {
+    updateOccurrence(autopsyTargetHabitId, 'skipped', autopsyTargetDate);
+    showToast('Rest day saved. It will not break your streak.');
+  }
+  autopsyDialog.close();
+});
+
+$('#autopsy-save-btn')?.addEventListener('click', () => {
+  if (autopsyTargetHabitId) {
+    const reason = selectedAutopsyReason || 'other';
+    const note = $('#autopsy-note')?.value.trim() || '';
+    updateOccurrence(autopsyTargetHabitId, 'skipped', autopsyTargetDate, reason, note);
+    const reasonInfo = getReasonInfo(reason);
+    showToast(`Rest day noted: ${reasonInfo.label}. Protecting your streak.`);
+  }
+  autopsyDialog.close();
+});
+
+$('#autopsy-insights-card')?.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-autopsy-action]');
+  if (!btn) return;
+  const action = btn.dataset.autopsyAction;
+  const habitId = btn.dataset.habit;
+  const habit = state.habits.find((h) => h.id === habitId);
+  if (!habit) return;
+
+  if (action === 'reminder') {
+    showPage('settings');
+    document.querySelector('[data-settings-tab="reminders"]')?.click();
+    showToast(`Configure reminders for "${habit.name}" here.`);
+  } else if (action === 'micro_habit') {
+    openHabitDialog(habit);
+    showToast(`Try reducing the daily goal for "${habit.name}" to lower resistance.`);
+  } else if (action === 'schedule') {
+    const dayToToggle = Number(btn.dataset.day);
+    if (Number.isInteger(dayToToggle) && habit.schedule.includes(dayToToggle)) {
+      habit.schedule = habit.schedule.filter((d) => d !== dayToToggle);
+      habit.recurrence = { type: 'weekly', weekdays: [...habit.schedule] };
+      persist();
+      render();
+      showToast(`Updated "${habit.name}" schedule to rest on that day.`);
+    }
+  }
 });
 
 $('#add-habit').addEventListener('click', () => {

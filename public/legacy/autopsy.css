@@ -1,0 +1,497 @@
+/* ==========================================================================
+   Habit Autopsy & Smart Recovery Styling
+   ========================================================================== */
+
+/* Autopsy Dialog */
+.autopsy-dialog {
+  padding: 0;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 20px;
+  background: var(--surface, #ffffff);
+  color: var(--ink, #1e293b);
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.06);
+  max-width: 520px;
+  width: calc(100% - 32px);
+  margin: auto;
+  overflow: hidden;
+  animation: autopsyModalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.autopsy-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+@keyframes autopsyModalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.autopsy-dialog .dialog-content {
+  padding: 24px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.autopsy-dialog .dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.autopsy-dialog .dialog-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent, #6366f1);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.autopsy-dialog h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--ink, #0f172a);
+}
+
+.autopsy-dialog-close {
+  background: transparent;
+  border: none;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--muted, #94a3b8);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+}
+
+.autopsy-dialog-close:hover {
+  background: var(--surface-muted, #f1f5f9);
+  color: var(--ink, #0f172a);
+}
+
+.autopsy-dialog-subtitle {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted, #64748b);
+  margin: 0;
+}
+
+.autopsy-target-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface-muted, #f8fafc);
+  border-radius: 12px;
+  border: 1px solid var(--border, #e2e8f0);
+}
+
+.autopsy-target-preview .target-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.autopsy-target-preview .target-info strong {
+  display: block;
+  font-size: 14px;
+  color: var(--ink, #0f172a);
+}
+
+.autopsy-target-preview .target-info small {
+  font-size: 12px;
+  color: var(--muted, #64748b);
+}
+
+.autopsy-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted, #64748b);
+  margin-top: 4px;
+}
+
+/* Reasons Grid */
+.autopsy-reasons-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 480px) {
+  .autopsy-reasons-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.autopsy-reason-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border, #e2e8f0);
+  background: var(--surface, #ffffff);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: inherit;
+  color: var(--ink, #1e293b);
+  user-select: none;
+}
+
+.autopsy-reason-card:hover {
+  border-color: var(--accent, #6366f1);
+  background: var(--surface-hover, #f8fafc);
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 12px -2px rgba(99, 102, 241, 0.12);
+}
+
+.autopsy-reason-card.is-selected {
+  border-color: var(--accent, #6366f1);
+  background: rgba(99, 102, 241, 0.07);
+  box-shadow: 0 0 0 1px var(--accent, #6366f1);
+}
+
+.autopsy-reason-card .reason-emoji {
+  font-size: 20px;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.autopsy-reason-card .reason-texts strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink, #0f172a);
+}
+
+.autopsy-reason-card .reason-texts small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted, #64748b);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+/* Optional Note Input */
+.autopsy-note-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.autopsy-note-field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted, #64748b);
+}
+
+.autopsy-note-field input {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #cbd5e1);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #0f172a);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.autopsy-note-field input:focus {
+  border-color: var(--accent, #6366f1);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+/* Actions Footer */
+.autopsy-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border, #e2e8f0);
+}
+
+.autopsy-quick-skip-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted, #64748b);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.autopsy-quick-skip-btn:hover {
+  background: var(--surface-muted, #f1f5f9);
+  color: var(--ink, #0f172a);
+}
+
+.autopsy-save-btn {
+  background: var(--accent, #3b6630);
+  border: none;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px -2px rgba(59, 102, 48, 0.35);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.autopsy-save-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -3px rgba(59, 102, 48, 0.45);
+  filter: brightness(1.05);
+}
+
+/* Skipped Habit Row Enhancements */
+.habit-row.is-skipped {
+  opacity: 0.85;
+  background: rgba(241, 245, 249, 0.4);
+}
+
+.autopsy-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  margin-left: 6px;
+}
+
+.autopsy-badge-pill:hover {
+  background: rgba(245, 158, 11, 0.22);
+  transform: translateY(-1px);
+}
+
+/* Insights: Autopsy Section */
+.autopsy-section-card {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.autopsy-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.autopsy-stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.autopsy-mini-stat {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-muted, #f8fafc);
+  border: 1px solid var(--border, #e2e8f0);
+}
+
+.autopsy-mini-stat small {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted, #64748b);
+  display: block;
+}
+
+.autopsy-mini-stat strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink, #0f172a);
+  margin-top: 4px;
+}
+
+/* Reason Distribution Bars */
+.autopsy-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.autopsy-breakdown-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.autopsy-breakdown-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.autopsy-breakdown-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.autopsy-breakdown-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-muted, #e2e8f0);
+  overflow: hidden;
+}
+
+.autopsy-breakdown-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent, #6366f1), #8b5cf6);
+  transition: width 0.3s ease;
+}
+
+/* Smart Recovery Recommendations */
+.autopsy-recommendations {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.autopsy-rec-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.04) 0%, rgba(139, 92, 246, 0.08) 100%);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+}
+
+.autopsy-rec-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.autopsy-rec-icon {
+  font-size: 24px;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.autopsy-rec-texts strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink, #0f172a);
+}
+
+.autopsy-rec-texts p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--muted, #475569);
+  line-height: 1.4;
+}
+
+.autopsy-rec-btn {
+  flex-shrink: 0;
+  background: var(--surface, #ffffff);
+  border: 1.5px solid var(--accent, #6366f1);
+  color: var(--accent, #6366f1);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.autopsy-rec-btn:hover {
+  background: var(--accent, #6366f1);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -2px rgba(99, 102, 241, 0.3);
+}
+
+/* Dark theme tweaks */
+[data-theme="dark"] .autopsy-dialog,
+body.dark-theme .autopsy-dialog {
+  background: #181c24;
+  border-color: #2e3542;
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .autopsy-dialog h2,
+body.dark-theme .autopsy-dialog h2 {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .autopsy-target-preview,
+body.dark-theme .autopsy-target-preview {
+  background: #1f2532;
+  border-color: #2e3542;
+}
+
+[data-theme="dark"] .autopsy-reason-card,
+body.dark-theme .autopsy-reason-card {
+  background: #1f2532;
+  border-color: #2e3542;
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .autopsy-reason-card:hover,
+body.dark-theme .autopsy-reason-card:hover {
+  background: #272f3f;
+}
+
+[data-theme="dark"] .autopsy-note-field input,
+body.dark-theme .autopsy-note-field input {
+  background: #1f2532;
+  border-color: #3b4252;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .autopsy-rec-card,
+body.dark-theme .autopsy-rec-card {
+  background: #1e2433;
+  border-color: #3b4560;
+}

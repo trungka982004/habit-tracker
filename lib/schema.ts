@@ -91,6 +91,8 @@ export interface HabitCompletionDocument {
   date: string;
   completed: boolean;
   status?: "completed" | "skipped" | "missed" | "pending";
+  reason?: string;
+  reasonNote?: string;
   createdAt: Date;
   updatedAt: Date;
   version: number;
@@ -323,6 +325,8 @@ const schemas: CollectionSchema[] = [
           date: dateString,
           completed: { bsonType: "bool" },
           status: { enum: ["pending", "completed", "skipped", "missed"] },
+          reason: { bsonType: "string", maxLength: 64 },
+          reasonNote: { bsonType: "string", maxLength: 200 },
           ...timestampFields,
         },
       },

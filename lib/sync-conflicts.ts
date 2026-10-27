@@ -1,4 +1,4 @@
-export interface CompletionState { completed: boolean; status?: "pending" | "completed" | "skipped" | "missed"; updatedAt: Date }
+export interface CompletionState { completed: boolean; status?: "pending" | "completed" | "skipped" | "missed"; reason?: string; reasonNote?: string; updatedAt: Date }
 
 /** Same habit/date is last-write-wins; on identical timestamps, completion wins deterministically. */
 export function shouldApplyCompletion(current: CompletionState | null, incoming: CompletionState): boolean {
