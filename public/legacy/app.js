@@ -5,6 +5,8 @@ import { createWorkspaceRepository } from './workspace-repository.js';
 import { AUTOPSY_REASONS, getReasonInfo, analyzeAutopsy } from './autopsy.js';
 import { getStreakInsuranceSettings, getHabitDebts, applyInsuranceShield, redeemHabitDebt, calculateResilienceMetrics } from './elastic-insurance.js';
 import { analyzeHabitCorrelations, getSequentialRoutineChain, getActiveHabitChain } from './correlation.js';
+const t = (key, params) => (window.HabitualI18n ? window.HabitualI18n.t(key, params) : key);
+const isViLang = () => (window.HabitualI18n ? window.HabitualI18n.getLanguage() === 'vi' : true);
 const initialHabits = [
   { id: 'water', name: 'Drink 8 glasses of water', category: 'wellness', goal: '8 glasses', microGoal: 'Drink 1 glass of water', emoji: '💧', tint: '#edf5f4', streak: 0 },
   { id: 'meditate', name: 'Morning meditation', category: 'mindfulness', goal: '10 min', microGoal: 'Take 3 mindful breaths', afterHabitId: 'water', emoji: '☀️', tint: '#fff4e6', streak: 0 },
@@ -357,18 +359,22 @@ function dueHabits(date) {
 
 function scheduleLabel(habit) {
   const rule = habit.recurrence || normalizeRecurrence(null, habit.schedule, dateKey(today));
-  if (rule.type === 'daily') return 'Every day';
-  if (rule.type === 'weekdays') return 'Weekdays';
-  if (rule.type === 'weekly_frequency') return `${rule.timesPerWeek}× per week`;
-  if (rule.type === 'interval') return `Every ${rule.interval} ${rule.unit}${rule.interval === 1 ? '' : 's'}`;
-  if (rule.type === 'monthly_day') return `Monthly · day ${rule.dayOfMonth}`;
-  if (rule.type === 'monthly_frequency') return `${rule.timesPerMonth}× per month`;
+  if (rule.type === 'daily') return t('schedule.everyDay');
+  if (rule.type === 'weekdays') return t('schedule.weekdays');
+  if (rule.type === 'weekly_frequency') return t('schedule.xPerWeek', { count: rule.timesPerWeek });
+  if (rule.type === 'interval') {
+    const unitText = rule.unit === 'day' ? t('schedule.day') : t('schedule.week');
+    return t('schedule.everyInterval', { count: rule.interval, unit: unitText });
+  }
+  if (rule.type === 'monthly_day') return t('schedule.monthlyDay', { day: rule.dayOfMonth });
+  if (rule.type === 'monthly_frequency') return t('schedule.xPerMonth', { count: rule.timesPerMonth });
   const days = rule.weekdays || [];
-  if (!days.length) return 'No days selected';
-  if (days.length === 7) return 'Every day';
+  if (!days.length) return t('schedule.noDays');
+  if (days.length === 7) return t('schedule.everyDay');
   const weekdays = [1, 2, 3, 4, 5];
-  if (weekdays.every((day) => days.includes(day)) && days.length === 5) return 'Weekdays';
-  return [1, 2, 3, 4, 5, 6, 0].filter((day) => days.includes(day)).map((day) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day]).join(', ') || 'No days selected';
+  if (weekdays.every((day) => days.includes(day)) && days.length === 5) return t('schedule.weekdays');
+  const dayNames = isViLang() ? ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return [1, 2, 3, 4, 5, 6, 0].filter((day) => days.includes(day)).map((day) => dayNames[day]).join(', ') || t('schedule.noDays');
 }
 
 function safeText(text) {
@@ -525,7 +531,12 @@ function renderSettings() {
     if (isVisible) visibleComponents++;
   });
   const countLabel = $('#display-visible-count');
-  if (countLabel) countLabel.textContent = `${visibleComponents} of 8 visible`;
+  if (countLabel) countLabel.textContent = t('settings.visibleCount', { count: visibleComponents });
+
+  // Sync language selection radio
+  const currentLang = window.HabitualI18n ? window.HabitualI18n.getLanguage() : 'vi';
+  const langRadio = $(`input[name="app-language"][value="${currentLang}"]`);
+  if (langRadio) langRadio.checked = true;
 
   // Reminders
   const preferences = state.settings.reminderPreferences;
@@ -549,9 +560,9 @@ function renderSettings() {
   if (tzHint) {
     try {
       const nowStr = new Date().toLocaleTimeString([], { timeZone: preferences.timezone, hour: '2-digit', minute: '2-digit' });
-      tzHint.textContent = `Reminders follow this time zone (current time: ${nowStr}).`;
+      tzHint.textContent = t('settings.timezoneHintCurrent', { time: nowStr });
     } catch {
-      tzHint.textContent = 'Reminders follow this time zone.';
+      tzHint.textContent = t('settings.timezoneHint');
     }
   }
 
@@ -563,11 +574,11 @@ function renderSettings() {
     reminderStatus.dataset.state = permission === 'granted' ? 'granted' : permission === 'denied' ? 'denied' : permission === 'unsupported' ? 'unsupported' : 'default';
   }
   if (reminderTitle) {
-    reminderTitle.textContent = permission === 'granted' ? 'Notifications are active' : permission === 'denied' ? 'Notifications are blocked' : permission === 'unsupported' ? 'Notifications not supported' : 'Notifications are off';
+    reminderTitle.textContent = permission === 'granted' ? t('settings.notifActive') : permission === 'denied' ? t('settings.notifBlocked') : permission === 'unsupported' ? t('settings.notifUnsupported') : t('settings.notifOff');
   }
   const reminderSupport = $('#reminder-support');
   if (reminderSupport) {
-    reminderSupport.textContent = permission === 'granted' ? 'Browser notifications are enabled on this device.' : permission === 'denied' ? 'Notifications are blocked in browser settings. You can change that in your site permissions.' : permission === 'unsupported' ? 'This browser does not support notifications.' : 'Allow notifications on this device to receive reminders while Habitual is open.';
+    reminderSupport.textContent = permission === 'granted' ? t('settings.notifActiveSub') : permission === 'denied' ? t('settings.notifBlockedSub') : permission === 'unsupported' ? t('settings.notifUnsupportedSub') : t('settings.notifOffSub');
   }
 
   renderSmartReminderSuggestions();
@@ -577,7 +588,7 @@ function renderSettings() {
   applyTheme(state.settings.theme);
 
   if ($('#profile-theme-label')) {
-    $('#profile-theme-label').textContent = state.settings.theme === 'dark' ? 'Use light appearance' : 'Use dark appearance';
+    $('#profile-theme-label').textContent = state.settings.theme === 'dark' ? t('nav.accountLightTheme') : t('nav.accountDarkTheme');
   }
   if ($('#profile-theme-icon')) {
     $('#profile-theme-icon').textContent = state.settings.theme === 'dark' ? '☼' : '☾';
@@ -731,7 +742,10 @@ function renderHabits() {
   }).map(({ habit }) => habit);
   if (todayHabits.length === 0) {
     const noMatches = scheduledToday.length > 0;
-    habitList.innerHTML = `<div class="empty-habits"><span>✳</span><strong>${noMatches ? 'No habits match these filters.' : state.habits.length ? 'A lighter day on your schedule.' : 'A little room for a new ritual.'}</strong><p>${noMatches ? 'Try another category or completion status.' : state.habits.length ? 'Nothing is scheduled for today. Enjoy the breathing room.' : 'Add a habit to begin building your routine.'}</p>${noMatches ? '<button type="button" class="filter-empty-reset" data-clear-overview-filters>Clear filters</button>' : ''}</div>`;
+    const emptyTitle = noMatches ? t('overview.emptyFilter') : state.habits.length ? t('overview.emptyDay') : t('overview.emptyNoHabits');
+    const emptySub = noMatches ? t('overview.emptyFilterSub') : state.habits.length ? t('overview.emptyDaySub') : t('overview.emptyNoHabitsSub');
+    const resetBtn = noMatches ? `<button type="button" class="filter-empty-reset" data-clear-overview-filters>${t('overview.clearFilters')}</button>` : '';
+    habitList.innerHTML = `<div class="empty-habits"><span>✳</span><strong>${emptyTitle}</strong><p>${emptySub}</p>${resetBtn}</div>`;
     updateOverviewFilterButton();
     return;
   }
@@ -742,26 +756,28 @@ function renderHabits() {
     const isRepaired = status === 'repaired';
     const isSkipped = status === 'skipped';
     const category = safeText(habit.category || 'lifestyle');
+    const categoryText = safeText(t('category.' + (habit.category || 'lifestyle')) || habit.category || 'lifestyle');
     const goal = safeText(habit.goal || 'Daily');
     const microGoal = habit.microGoal ? safeText(habit.microGoal) : '';
     const afterHabit = habit.afterHabitId ? state.habits.find((h) => h.id === habit.afterHabitId) : null;
-    const afterCue = afterHabit ? `<span class="atomic-cue-tag" style="display:inline-flex;align-items:center;gap:3px;font-size:0.75rem;color:#4f46e5;background:rgba(99,102,241,0.1);padding:1px 6px;border-radius:6px;font-weight:600;" title="Atomic Habit Stack: perform right after ${safeText(afterHabit.name)}">🔗 After ${safeText(afterHabit.name)}</span>` : '';
-    const deadline = habit.deadline ? ` · Due ${safeText(formatDeadline(habit.deadline))}` : '';
+    const afterCue = afterHabit ? `<span class="atomic-cue-tag" style="display:inline-flex;align-items:center;gap:3px;font-size:0.75rem;color:#4f46e5;background:rgba(99,102,241,0.1);padding:1px 6px;border-radius:6px;font-weight:600;" title="Atomic Habit Stack: perform right after ${safeText(afterHabit.name)}">🔗 ${t('overview.afterCue', { name: safeText(afterHabit.name) })}</span>` : '';
+    const deadline = habit.deadline ? ` · ${t('overview.due', { time: safeText(formatDeadline(habit.deadline)) })}` : '';
     const hasReminder = Boolean(resolveHabitReminder(habit, state.settings.reminderPreferences));
     const reasonEntry = state.checkReasons?.[dayKey]?.[habit.id];
     const reasonKey = typeof reasonEntry === 'string' ? reasonEntry : reasonEntry?.reason || '';
     const reasonInfo = isSkipped && reasonKey ? getReasonInfo(reasonKey) : null;
+    const reasonLabel = reasonInfo ? (t('autopsy.reason.' + reasonKey) || reasonInfo.label) : '';
     return `<article class="habit-row${done ? ' is-done' : ''}${isMicro ? ' is-micro' : ''}${isRepaired ? ' is-repaired' : ''}${isSkipped ? ' is-skipped' : ''}">
       <div class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</div>
       <div class="habit-info">
-        <div class="habit-title">${safeText(habit.name)}${isMicro ? '<span class="resilience-badge-pill micro-pill">⚡ Micro</span>' : ''}${isRepaired ? '<span class="resilience-badge-pill repaired-pill">🔧 Repaired</span>' : ''}${reasonInfo ? `<button type="button" class="autopsy-badge-pill" data-open-autopsy="${safeText(habit.id)}" title="Rest day reason: ${safeText(reasonInfo.fullLabel)} · Click to edit">${reasonInfo.icon} ${safeText(reasonInfo.label)}</button>` : ''}</div>
-        <div class="habit-meta"><b>${goal}</b>${microGoal ? `<span class="micro-goal-tag" title="2-minute elastic fallback">⚡ ${microGoal}</span>` : ''}${afterCue ? ` · ${afterCue}` : ''} · ${category}${deadline}</div>
+        <div class="habit-title">${safeText(habit.name)}${isMicro ? `<span class="resilience-badge-pill micro-pill">${t('overview.microPill')}</span>` : ''}${isRepaired ? `<span class="resilience-badge-pill repaired-pill">${t('overview.repairedPill')}</span>` : ''}${reasonInfo ? `<button type="button" class="autopsy-badge-pill" data-open-autopsy="${safeText(habit.id)}" title="${safeText(reasonLabel)}">${reasonInfo.icon} ${safeText(reasonLabel)}</button>` : ''}</div>
+        <div class="habit-meta"><b>${goal}</b>${microGoal ? `<span class="micro-goal-tag" title="2-minute elastic fallback">⚡ ${microGoal}</span>` : ''}${afterCue ? ` · ${afterCue}` : ''} · ${categoryText}${deadline}</div>
       </div>
-      <div class="habit-streak"><span>♨</span> ${currentStreak(habit.id)} day streak</div>
-      <button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? 'Undo' : 'Complete'} ${safeText(habit.name)}" aria-pressed="${done || isMicro || isRepaired}">${done ? '✓' : isMicro ? '⚡' : isRepaired ? '🔧' : ''}</button>
+      <div class="habit-streak"><span>♨</span> ${t('overview.streakCount', { count: currentStreak(habit.id) })}</div>
+      <button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? t('overview.undo') : t('overview.complete')} ${safeText(habit.name)}" aria-pressed="${done || isMicro || isRepaired}">${done ? '✓' : isMicro ? '⚡' : isRepaired ? '🔧' : ''}</button>
       ${microGoal && !done && !isMicro && !isRepaired ? `<button type="button" class="micro-check-btn" data-micro-habit="${safeText(habit.id)}" title="Complete 2-minute micro version (⚡ ${microGoal})" aria-label="Complete micro version of ${safeText(habit.name)}">⚡</button>` : ''}
-      <button class="skip-button" data-skip-habit="${safeText(habit.id)}" aria-label="${isSkipped ? 'Remove rest day for' : 'Skip'} ${safeText(habit.name)}" title="${isSkipped ? 'Rest day active (preserves streak). Click to resume.' : 'Take an intentional rest day'}">${isSkipped ? 'Resting' : 'Skip'}</button>
-      ${hasReminder ? `<button class="snooze-button" data-snooze-habit="${safeText(habit.id)}" aria-label="Snooze ${safeText(habit.name)} reminder for 10 minutes">Snooze</button>` : ''}
+      <button class="skip-button" data-skip-habit="${safeText(habit.id)}" aria-label="${isSkipped ? (isViLang() ? 'Bỏ ngày nghỉ cho' : 'Remove rest day for') : t('overview.skip')} ${safeText(habit.name)}" title="${isSkipped ? (isViLang() ? 'Đang nghỉ ngơi (bảo toàn chuỗi). Bấm để tiếp tục.' : 'Rest day active (preserves streak). Click to resume.') : (isViLang() ? 'Nghỉ ngơi có chủ đích hôm nay' : 'Take an intentional rest day')}">${isSkipped ? t('overview.resting') : t('overview.skip')}</button>
+      ${hasReminder ? `<button class="snooze-button" data-snooze-habit="${safeText(habit.id)}" aria-label="Snooze ${safeText(habit.name)} reminder">${t('overview.snooze')}</button>` : ''}
     </article>`;
   }).join('');
   updateOverviewFilterButton();
@@ -791,7 +807,7 @@ function formatDeadline(value) {
   if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return value;
   const date = new Date();
   date.setHours(hours, minutes, 0, 0);
-  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(date);
+  return window.HabitualI18n ? window.HabitualI18n.formatTime(date) : new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(date);
 }
 
 function renderProgress() {
@@ -806,7 +822,13 @@ function renderProgress() {
   $('#mini-ring').style.border = '0';
   $('#mini-ring').style.position = 'relative';
   $('#mini-ring').innerHTML = `<span style="background:var(--surface);width:28px;height:28px;border-radius:50%;display:grid;place-items:center">${percent}%</span>`;
-  $('#progress-note').textContent = !total ? 'Nothing scheduled today. Enjoy the breathing room.' : percent === 100 ? 'You showed up for every habit today. ✨' : done ? `${total - done} more ${total - done === 1 ? 'habit' : 'habits'} to go. You're doing great.` : 'A good day starts with one win.';
+  $('#progress-note').textContent = !total
+    ? t('overview.emptyDaySub')
+    : percent === 100
+      ? t('overview.progressDone')
+      : done
+        ? (isViLang() ? `Còn ${total - done} thói quen nữa. Bạn đang làm rất tốt!` : `${total - done} more ${total - done === 1 ? 'habit' : 'habits'} to go. You're doing great.`)
+        : t('overview.progressStart');
   const week = getLastDays(7);
   const weekResult = calculateCompletionRate(state.habits,state.checks,dateKey(week[0]),dateKey(week.at(-1)),dayKey);
   const weekPercent = Math.round(weekResult.rate * 100);
@@ -817,14 +839,18 @@ function renderProgress() {
     const count = completionCount(date);
     const due = dueHabits(date).filter((habit) => getOccurrenceStatus(state,habit.id,dateKey(date),dayKey)!=='skipped').length;
     const height = due ? Math.max(9, count / due * 100) : 9;
-    return `<i style="height:${height}%" title="${date.toLocaleDateString('en-US', { weekday: 'long' })}: ${count} completed"></i>`;
+    const dateName = window.HabitualI18n ? window.HabitualI18n.formatDate(date, { weekday: 'long' }) : date.toLocaleDateString('en-US', { weekday: 'long' });
+    return `<i style="height:${height}%" title="${dateName}: ${count} ${t('common.completed')}"></i>`;
   }).join('');
   const labels = document.querySelector('.week-labels');
-  if (labels) labels.innerHTML = week.map((date) => `<span>${date.toLocaleDateString('en-US', { weekday: 'narrow' })}</span>`).join('');
+  if (labels) labels.innerHTML = week.map((date) => {
+    const dayNarrow = isViLang() ? ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][date.getDay()] : date.toLocaleDateString('en-US', { weekday: 'narrow' });
+    return `<span>${dayNarrow}</span>`;
+  }).join('');
   const streaks = state.habits.map((habit) => currentStreak(habit.id));
   const bestStreak = Math.max(0, ...streaks);
   const streakStat = document.querySelector('.streak-card-value');
-  if (streakStat) streakStat.innerHTML = `${bestStreak} <small>days</small>`;
+  if (streakStat) streakStat.innerHTML = `${bestStreak} <small>${t('overview.days')}</small>`;
 }
 
 function getLastDays(count, end = today) {
@@ -1030,12 +1056,12 @@ function renderManagement() {
   const todaysHabits = dueHabits(today).filter((habit) => getOccurrenceStatus(state,habit.id,dayKey,dayKey)!=='skipped');
   const completed = todaysHabits.filter((habit) => ['completed', 'micro', 'repaired'].includes(getOccurrenceStatus(state,habit.id,dayKey,dayKey))).length;
   const bestStreak = Math.max(0, ...state.habits.map((habit) => calculateBestStreak(habit,state.checks,dayKey)));
-  stats.innerHTML = `<article class="management-stat"><span class="management-stat-icon">▦</span><div><strong>${state.habits.length}</strong><small>active habits</small></div></article><article class="management-stat"><span class="management-stat-icon mint-stat-icon">✓</span><div><strong>${completed}<small>/${todaysHabits.length} due</small></strong><small>completed today</small></div></article><article class="management-stat"><span class="management-stat-icon peach-stat-icon">♨</span><div><strong>${bestStreak}<small> occurrences</small></strong><small>best streak</small></div></article>`;
+  stats.innerHTML = `<article class="management-stat"><span class="management-stat-icon">▦</span><div><strong>${state.habits.length}</strong><small>${t('habits.activeHabits')}</small></div></article><article class="management-stat"><span class="management-stat-icon mint-stat-icon">✓</span><div><strong>${completed}<small>/${todaysHabits.length} ${t('habits.due')}</small></strong><small>${t('habits.completedToday')}</small></div></article><article class="management-stat"><span class="management-stat-icon peach-stat-icon">♨</span><div><strong>${bestStreak}<small> ${t('habits.occurrences')}</small></strong><small>${t('habits.bestStreak')}</small></div></article>`;
   renderRoutineStacks();
   const filter = $('#habit-filter')?.value || 'all';
   const habits = state.habits.filter((habit) => filter === 'all' || habit.category === filter);
   if (!habits.length) {
-    list.innerHTML = `<div class="empty-habits"><span>✳</span><strong>${state.habits.length ? 'No habits in this category yet.' : 'A little room for a new ritual.'}</strong><p>${state.habits.length ? 'Choose another category or add a matching habit.' : 'Add a habit to begin building your routine.'}</p></div>`;
+    list.innerHTML = `<div class="empty-habits"><span>✳</span><strong>${state.habits.length ? t('habits.emptyCategory') : t('overview.emptyNoHabits')}</strong><p>${state.habits.length ? t('habits.emptyCategorySub') : t('overview.emptyNoHabitsSub')}</p></div>`;
     return;
   }
   list.innerHTML = habits.map((habit) => {
@@ -1045,13 +1071,15 @@ function renderManagement() {
     const isRepaired = status === 'repaired';
     const isSkipped = status === 'skipped';
     const category = safeText(habit.category || 'lifestyle');
+    const categoryText = safeText(t('category.' + (habit.category || 'lifestyle')) || habit.category || 'lifestyle');
     const microGoal = habit.microGoal ? safeText(habit.microGoal) : '';
     const dueToday = isScheduled(habit, today);
-    const deadline = habit.deadline ? ` <i>·</i> Due ${safeText(formatDeadline(habit.deadline))}` : '';
+    const deadline = habit.deadline ? ` <i>·</i> ${t('overview.due', { time: safeText(formatDeadline(habit.deadline)) })}` : '';
     const reasonEntry = state.checkReasons?.[dayKey]?.[habit.id];
     const reasonKey = typeof reasonEntry === 'string' ? reasonEntry : reasonEntry?.reason || '';
     const reasonInfo = isSkipped && reasonKey ? getReasonInfo(reasonKey) : null;
-    return `<article class="managed-habit ${done ? 'is-done' : ''}${isMicro ? ' is-micro' : ''}${isRepaired ? ' is-repaired' : ''}${isSkipped ? ' is-skipped' : ''}"><div class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</div><div class="managed-habit-info"><strong>${safeText(habit.name)}${isMicro ? '<span class="resilience-badge-pill micro-pill">⚡ Micro</span>' : ''}${isRepaired ? '<span class="resilience-badge-pill repaired-pill">🔧 Repaired</span>' : ''}${reasonInfo ? `<button type="button" class="autopsy-badge-pill" data-open-autopsy="${safeText(habit.id)}" title="Rest day reason: ${safeText(reasonInfo.fullLabel)} · Click to edit">${reasonInfo.icon} ${safeText(reasonInfo.label)}</button>` : ''}</strong><span>${category} <i>·</i> ${safeText(habit.goal || 'Daily')}${microGoal ? ` <small class="micro-goal-tag">⚡ ${microGoal}</small>` : ''} <i>·</i> ${safeText(scheduleLabel(habit))}${deadline}</span></div><div class="managed-habit-streak"><span>♨</span> ${currentStreak(habit.id)} occurrences</div><button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? 'Undo' : 'Complete'} ${safeText(habit.name)}" aria-pressed="${done || isMicro || isRepaired}" ${dueToday ? '' : 'disabled title="Not scheduled for today"'}>${done ? '✓' : isMicro ? '⚡' : isRepaired ? '🔧' : ''}</button>${microGoal && dueToday && !done && !isMicro && !isRepaired ? `<button type="button" class="micro-check-btn" data-micro-habit="${safeText(habit.id)}" title="Complete 2-minute micro version (⚡ ${microGoal})" aria-label="Complete micro version of ${safeText(habit.name)}">⚡</button>` : ''}<button class="skip-button" data-skip-habit="${safeText(habit.id)}" aria-label="${isSkipped ? 'Remove rest day for' : 'Skip'} ${safeText(habit.name)}" title="${isSkipped ? 'Rest day active (preserves streak). Click to resume.' : 'Take an intentional rest day'}" ${dueToday ? '' : 'disabled'}>${isSkipped ? 'Resting' : 'Skip'}</button>${resolveHabitReminder(habit, state.settings.reminderPreferences) ? `<button class="snooze-button" data-snooze-habit="${safeText(habit.id)}" aria-label="Snooze ${safeText(habit.name)} reminder for 10 minutes">Snooze</button>` : ''}<button class="edit-habit" data-edit-habit="${safeText(habit.id)}" aria-label="Edit ${safeText(habit.name)}" title="Edit habit">✎</button><button class="remove-habit" data-remove-habit="${safeText(habit.id)}" aria-label="Remove ${safeText(habit.name)}" title="Remove habit">×</button></article>`;
+    const reasonLabel = reasonInfo ? (t('autopsy.reason.' + reasonKey) || reasonInfo.label) : '';
+    return `<article class="managed-habit ${done ? 'is-done' : ''}${isMicro ? ' is-micro' : ''}${isRepaired ? ' is-repaired' : ''}${isSkipped ? ' is-skipped' : ''}"><div class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</div><div class="managed-habit-info"><strong>${safeText(habit.name)}${isMicro ? `<span class="resilience-badge-pill micro-pill">${t('overview.microPill')}</span>` : ''}${isRepaired ? `<span class="resilience-badge-pill repaired-pill">${t('overview.repairedPill')}</span>` : ''}${reasonInfo ? `<button type="button" class="autopsy-badge-pill" data-open-autopsy="${safeText(habit.id)}" title="${safeText(reasonLabel)}">${reasonInfo.icon} ${safeText(reasonLabel)}</button>` : ''}</strong><span>${categoryText} <i>·</i> ${safeText(habit.goal || 'Daily')}${microGoal ? ` <small class="micro-goal-tag">⚡ ${microGoal}</small>` : ''} <i>·</i> ${safeText(scheduleLabel(habit))}${deadline}</span></div><div class="managed-habit-streak"><span>♨</span> ${currentStreak(habit.id)} ${t('habits.occurrences')}</div><button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? t('overview.undo') : t('overview.complete')} ${safeText(habit.name)}" aria-pressed="${done || isMicro || isRepaired}" ${dueToday ? '' : 'disabled title="Not scheduled for today"'}>${done ? '✓' : isMicro ? '⚡' : isRepaired ? '🔧' : ''}</button>${microGoal && dueToday && !done && !isMicro && !isRepaired ? `<button type="button" class="micro-check-btn" data-micro-habit="${safeText(habit.id)}" title="Complete 2-minute micro version (⚡ ${microGoal})" aria-label="Complete micro version of ${safeText(habit.name)}">⚡</button>` : ''}<button class="skip-button" data-skip-habit="${safeText(habit.id)}" aria-label="${isSkipped ? (isViLang() ? 'Bỏ ngày nghỉ cho' : 'Remove rest day for') : t('overview.skip')} ${safeText(habit.name)}" title="${isSkipped ? (isViLang() ? 'Đang nghỉ ngơi (bảo toàn chuỗi). Bấm để tiếp tục.' : 'Rest day active (preserves streak). Click to resume.') : (isViLang() ? 'Nghỉ ngơi có chủ đích hôm nay' : 'Take an intentional rest day')}" ${dueToday ? '' : 'disabled'}>${isSkipped ? t('overview.resting') : t('overview.skip')}</button>${resolveHabitReminder(habit, state.settings.reminderPreferences) ? `<button class="snooze-button" data-snooze-habit="${safeText(habit.id)}" aria-label="Snooze ${safeText(habit.name)} reminder">${t('overview.snooze')}</button>` : ''}<button class="edit-habit" data-edit-habit="${safeText(habit.id)}" aria-label="${t('habits.edit')} ${safeText(habit.name)}" title="${t('habits.edit')}">✎</button><button class="remove-habit" data-remove-habit="${safeText(habit.id)}" aria-label="${t('habits.delete')} ${safeText(habit.name)}" title="${t('habits.delete')}">×</button></article>`;
   }).join('');
 }
 
@@ -1059,30 +1087,30 @@ function renderRoutineStacks() {
   const list = $('#routine-stack-list');
   if (!list) return;
   if (!state.routines.length) {
-    list.innerHTML = '<div class="routine-stack-empty">No saved routines yet. Choose a few habits and save them as a reusable set.</div>';
+    list.innerHTML = `<div class="routine-stack-empty">${t('habits.noRoutines')}</div>`;
     return;
   }
   list.innerHTML = state.routines.map((routine) => {
     const isSequential = routine.isSequential !== false;
     const isActiveFlow = state.settings.activeChainRoutineId === routine.id;
-    const chainTag = isSequential ? '<span style="display:inline-block;margin-left:6px;font-size:0.7rem;background:rgba(99,102,241,0.12);color:#4f46e5;font-weight:700;border-radius:999px;padding:1px 6px;">🔗 Chain</span>' : '';
+    const chainTag = isSequential ? `<span style="display:inline-block;margin-left:6px;font-size:0.7rem;background:rgba(99,102,241,0.12);color:#4f46e5;font-weight:700;border-radius:999px;padding:1px 6px;">${t('habits.chainTag')}</span>` : '';
     const flowButton = isSequential
       ? (isActiveFlow
-          ? '<button type="button" class="template-button" style="background:#6366f1;color:#fff;border-color:#6366f1;cursor:default;" disabled title="Active habit stacking chain on Overview">Active Flow</button>'
-          : `<button type="button" class="template-button" data-activate-chain="${safeText(routine.id)}" title="Set as Today's Sequential Flow Chain">Set as Flow</button>`)
+          ? `<button type="button" class="template-button" style="background:#6366f1;color:#fff;border-color:#6366f1;cursor:default;" disabled title="Active Flow">${t('habits.activeFlow')}</button>`
+          : `<button type="button" class="template-button" data-activate-chain="${safeText(routine.id)}" title="${t('habits.setAsFlow')}">${t('habits.setAsFlow')}</button>`)
       : '';
 
     return `<article class="routine-stack-card">
       <span class="routine-stack-accent" style="background:${safeText(routine.accent || '#829570')}"></span>
       <div class="routine-stack-card-main">
         <strong>${safeText(routine.name)}${chainTag}</strong>
-        <span>${routine.items.length} habits${routine.description ? ` · ${safeText(routine.description)}` : ''}</span>
+        <span>${t('habits.habitsCount', { count: routine.items.length })}${routine.description ? ` · ${safeText(routine.description)}` : ''}</span>
         <small>${routine.items.map((item) => safeText(item.name)).join(' · ')}</small>
       </div>
       ${flowButton}
       <button type="button" class="template-button routine-apply" data-apply-routine="${safeText(routine.id)}">Apply</button>
-      <button type="button" class="edit-habit" data-edit-routine="${safeText(routine.id)}" aria-label="Edit ${safeText(routine.name)}">✎</button>
-      <button type="button" class="remove-habit" data-remove-routine="${safeText(routine.id)}" aria-label="Delete ${safeText(routine.name)}">×</button>
+      <button type="button" class="edit-habit" data-edit-routine="${safeText(routine.id)}" aria-label="${t('habits.edit')} ${safeText(routine.name)}">✎</button>
+      <button type="button" class="remove-habit" data-remove-routine="${safeText(routine.id)}" aria-label="${t('habits.delete')} ${safeText(routine.name)}">×</button>
     </article>`;
   }).join('');
 }
@@ -1102,51 +1130,51 @@ function renderInsights() {
   summary.innerHTML = `
     <article class="insight-stat stat-active">
       <div class="stat-top">
-        <span class="insight-stat-label">ACTIVE HABITS</span>
-        <span class="stat-badge green">● Active</span>
+        <span class="insight-stat-label">${t('insights.statActiveHabits')}</span>
+        <span class="stat-badge green">${t('insights.badgeActive')}</span>
       </div>
       <div class="stat-main">
         <strong>${state.habits.length}</strong>
         <i class="insight-stat-art">✳</i>
       </div>
       <div class="stat-progress-bar"><div class="stat-progress-fill green" style="width:100%"></div></div>
-      <span class="insight-stat-foot">In this workspace</span>
+      <span class="insight-stat-foot">${t('insights.footInWorkspace')}</span>
     </article>
     <article class="insight-stat stat-rate">
       <div class="stat-top">
-        <span class="insight-stat-label">COMPLETION RATE</span>
-        <span class="stat-badge ${percent >= 80 ? 'green' : percent >= 50 ? 'amber' : 'coral'}">${percent >= 80 ? '✦ Strong' : '🌱 Building'}</span>
+        <span class="insight-stat-label">${t('insights.statCompletionRate')}</span>
+        <span class="stat-badge ${percent >= 80 ? 'green' : percent >= 50 ? 'amber' : 'coral'}">${percent >= 80 ? t('insights.badgeStrong') : t('insights.badgeBuilding')}</span>
       </div>
       <div class="stat-main">
         <strong>${percent}<small>%</small></strong>
         <i class="insight-stat-art">✓</i>
       </div>
       <div class="stat-progress-bar"><div class="stat-progress-fill ${percent >= 80 ? 'green' : 'amber'}" style="width:${Math.max(6, percent)}%"></div></div>
-      <span class="insight-stat-foot">${completed} of ${possible} check-ins completed</span>
+      <span class="insight-stat-foot">${t('insights.footCheckinsCompleted', { completed, possible })}</span>
     </article>
     <article class="insight-stat stat-current">
       <div class="stat-top">
-        <span class="insight-stat-label">CURRENT STREAK</span>
-        <span class="stat-badge coral">🔥 Momentum</span>
+        <span class="insight-stat-label">${t('insights.statCurrentStreak')}</span>
+        <span class="stat-badge coral">${t('insights.badgeMomentum')}</span>
       </div>
       <div class="stat-main">
-        <strong>${longestCurrent}<small> ${longestCurrent === 1 ? 'day' : 'days'}</small></strong>
+        <strong>${longestCurrent}<small> ${t('overview.days')}</small></strong>
         <i class="insight-stat-art">♨</i>
       </div>
       <div class="stat-progress-bar"><div class="stat-progress-fill coral" style="width:${Math.min(100, Math.max(8, longestCurrent * 14))}%"></div></div>
-      <span class="insight-stat-foot">Best active habit streak</span>
+      <span class="insight-stat-foot">${t('insights.footBestActiveStreak')}</span>
     </article>
     <article class="insight-stat stat-best">
       <div class="stat-top">
-        <span class="insight-stat-label">BEST RECORD</span>
-        <span class="stat-badge purple">👑 Record</span>
+        <span class="insight-stat-label">${t('insights.statBestRecord')}</span>
+        <span class="stat-badge purple">${t('insights.badgeRecord')}</span>
       </div>
       <div class="stat-main">
-        <strong>${bestStreak}<small> ${bestStreak === 1 ? 'day' : 'days'}</small></strong>
+        <strong>${bestStreak}<small> ${t('overview.days')}</small></strong>
         <i class="insight-stat-art">↗</i>
       </div>
       <div class="stat-progress-bar"><div class="stat-progress-fill purple" style="width:${Math.min(100, Math.max(8, bestStreak * 10))}%"></div></div>
-      <span class="insight-stat-foot">Workspace personal best</span>
+      <span class="insight-stat-foot">${t('insights.footPersonalBest')}</span>
     </article>
   `;
   const chart = $('#insight-chart');
@@ -1170,12 +1198,12 @@ function renderInsights() {
         const height = due ? Math.max(6, Math.round((count / due) * 100)) : (count > 0 ? 100 : 6);
         const isToday = key === dayKey;
         const isPerfect = due > 0 && count >= due;
-        const label = date.toLocaleDateString('en-US', { weekday: 'short' });
-        const fullDate = date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+        const label = window.HabitualI18n ? window.HabitualI18n.formatDate(date, { weekday: 'short' }) : date.toLocaleDateString('en-US', { weekday: 'short' });
+        const fullDate = window.HabitualI18n ? window.HabitualI18n.formatDate(date, { weekday: 'long', month: 'short', day: 'numeric' }) : date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
         const pct = due ? Math.round((count / due) * 100) : (count > 0 ? 100 : 0);
         return `
           <div class="chart-column ${isToday ? 'is-today' : ''} ${isPerfect ? 'is-perfect' : ''}">
-            <div class="chart-tooltip">${fullDate}: <b>${count}/${due} done</b> (${pct}%)</div>
+            <div class="chart-tooltip">${fullDate}: <b>${count}/${due} ${t('common.done')}</b> (${pct}%)</div>
             <span class="chart-value" style="bottom:calc(${height}% + 18px)">${count}${isPerfect ? ' ✦' : ''}</span>
             <div class="chart-bar-track">
               <i style="height:${height}%" class="${isToday ? 'bar-today' : ''} ${isPerfect ? 'bar-perfect' : ''}"></i>
@@ -1192,13 +1220,14 @@ function renderInsights() {
     const count = rate.completed;
     const max = rate.eligible;
     const width = max ? Math.round((count / max) * 100) : 0;
+    const catName = safeText(t('category.' + category) || category);
     return `
       <div class="category-row cat-${safeText(category)}">
         <span class="category-row-icon" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</span>
         <div class="category-row-main">
           <div class="category-row-head">
             <div class="category-row-title">
-              <strong>${safeText(category)}</strong>
+              <strong>${catName}</strong>
             </div>
             <div class="category-row-stats">
               <span class="category-ratio">${count} / ${max}</span>
@@ -1208,10 +1237,10 @@ function renderInsights() {
           <div class="category-track"><i style="width:${width}%" class="fill-${safeText(category)}"></i></div>
         </div>
       </div>`;
-  }).join('') : '<div class="insights-empty">Add a habit to see your category rhythm here.</div>';
+  }).join('') : `<div class="insights-empty">${t('insights.addHabitCategory')}</div>`;
   const map = $('#consistency-map');
   const mapDays = getLastDays(28);
-  const weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const weekdayNames = isViLang() ? ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   map.innerHTML = `
     <div class="consistency-weekdays">
       ${weekdayNames.map((w) => `<span>${w}</span>`).join('')}
@@ -1222,15 +1251,15 @@ function renderInsights() {
         const skipped = scheduled.some((habit) => getOccurrenceStatus(state, habit.id, key, dayKey) === 'skipped');
         const due = scheduled.filter((habit) => getOccurrenceStatus(state, habit.id, key, dayKey) !== 'skipped').length;
         const level = due && count ? Math.min(4, Math.ceil(count / due * 4)) : 0;
-        const label = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        const label = window.HabitualI18n ? window.HabitualI18n.formatDate(date, { weekday: 'short', month: 'short', day: 'numeric' }) : date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
         const missed = scheduled.some((habit) => getOccurrenceStatus(state, habit.id, key, dayKey) === 'missed');
         const isToday = key === dayKey;
-        const statusText = skipped ? 'Rest day' : missed ? 'Missed' : count ? `${count}/${due} completed` : 'No check-ins';
+        const statusText = skipped ? t('common.restDay') : missed ? t('common.missed') : count ? `${count}/${due} ${t('common.completed')}` : t('common.noCheckins');
         return `<i class="map-cell level-${level} ${skipped ? 'has-skipped' : ''} ${missed ? 'has-missed' : ''} ${isToday ? 'is-today' : ''}" data-date="${key}"><span class="cell-hover-tip">${label}: <b>${statusText}</b></span></i>`;
       }).join('')}
     </div>`;
   const activeDaysCount = calculateConsistency(state.habits, state.checks, dateKey(mapDays[0]), dateKey(mapDays.at(-1)), dayKey);
-  $('#active-days').innerHTML = `<span class="active-days-badge">🔥 ${activeDaysCount} consistent days</span> in the last 4 weeks`;
+  $('#active-days').innerHTML = t('insights.activeDaysSummary', { count: activeDaysCount });
   renderGoals();
   renderWeeklyReview(weekKeys[0], weekKeys[6]);
   renderHabitAnalytics(weekKeys[0]);
@@ -1283,7 +1312,7 @@ function setupInsightSubnav(completionPercent = null) {
   if (completionPercent !== null) {
     const rateEl = $('#insight-subnav-rate');
     if (rateEl) {
-      rateEl.textContent = `${completionPercent}% hoàn thành`;
+      rateEl.textContent = `${completionPercent}% ${t('insights.completedRate')}`;
     }
   }
 
@@ -1324,8 +1353,11 @@ function renderGoals() {
     const currentValue = Number(goal.currentValue)+contribution;
     const status = currentValue >= goal.targetValue && goal.targetValue > 0 ? 'completed' : 'active';
     goal.status = status;
-    return `<article class="goal-progress-card"><div class="goal-progress-head"><div><span class="goal-status ${status}">${status}</span><h3>${safeText(goal.title)}</h3><p>${safeText(goal.description || 'A goal made up of small, steady steps.')}</p></div><div><button class="edit-habit" data-edit-goal="${safeText(goal.id)}" aria-label="Edit ${safeText(goal.title)}">✎</button><button class="remove-habit" data-remove-goal="${safeText(goal.id)}" aria-label="Remove ${safeText(goal.title)}">×</button></div></div><div class="goal-progress-copy"><span>${currentValue} / ${Number(goal.targetValue)} ${safeText(goal.unit)}${contribution ? ` <small>(${contribution} from linked habits)</small>` : ''}</span><b>${Math.round(progress)}%</b></div><div class="goal-track"><span style="width:${progress}%"></span></div><div class="goal-progress-foot"><span>Target ${safeText(goal.targetDate)}</span><span>${linked.length ? `Habits: ${linked.map(safeText).join(', ')}` : 'Independent goal'}</span></div></article>`;
-  }).join('') : '<div class="insights-empty">Create a goal to give your progress a clear direction.</div>';
+    const statusLabel = status === 'completed' ? t('goals.completed') : t('goals.active');
+    const linkedNote = contribution ? ` <small>${t('goals.fromLinkedHabits', { count: contribution })}</small>` : '';
+    const habitsList = linked.length ? `${t('goals.habits')}: ${linked.map(safeText).join(', ')}` : t('goals.independentGoal');
+    return `<article class="goal-progress-card"><div class="goal-progress-head"><div><span class="goal-status ${status}">${statusLabel}</span><h3>${safeText(goal.title)}</h3><p>${safeText(goal.description || 'A goal made up of small, steady steps.')}</p></div><div><button class="edit-habit" data-edit-goal="${safeText(goal.id)}" aria-label="${t('habits.edit')} ${safeText(goal.title)}">✎</button><button class="remove-habit" data-remove-goal="${safeText(goal.id)}" aria-label="${t('habits.delete')} ${safeText(goal.title)}">×</button></div></div><div class="goal-progress-copy"><span>${currentValue} / ${Number(goal.targetValue)} ${safeText(goal.unit)}${linkedNote}</span><b>${Math.round(progress)}%</b></div><div class="goal-track"><span style="width:${progress}%"></span></div><div class="goal-progress-foot"><span>${t('goals.targetDate')} ${safeText(goal.targetDate)}</span><span>${habitsList}</span></div></article>`;
+  }).join('') : `<div class="insights-empty">${t('goals.emptyGoals')}</div>`;
   renderOverviewGoal();
 }
 
@@ -1334,14 +1366,15 @@ function renderOverviewGoal() {
   if (!card) return;
   const goal = state.goals[0];
   if (!goal) {
-    card.innerHTML = `<div class="goal-top"><span class="goal-icon">✦</span><span class="goal-tag">YOUR NEXT GOAL</span></div><h3>Give your progress a direction</h3><button class="goal-create-link" id="overview-add-goal">＋ Create a goal</button>`;
+    card.innerHTML = `<div class="goal-top"><span class="goal-icon">✦</span><span class="goal-tag">${t('goals.nextGoal')}</span></div><h3>${t('goals.giveProgressDirection')}</h3><button class="goal-create-link" id="overview-add-goal">${t('goals.createGoal')}</button>`;
     $('#overview-add-goal').addEventListener('click', () => { showPage('insights'); switchInsightTab('performance', true); openGoalDialog(); });
     return;
   }
   const contribution = calculateGoalContribution(goal,state.habits,state.checks,dayKey);
   const current = Number(goal.currentValue)+contribution;
   const progress = calculateGoalProgress(goal,contribution);
-  card.innerHTML = `<div class="goal-top"><span class="goal-icon">✦</span><span class="goal-tag">${safeText(goal.status === 'completed' ? 'COMPLETED GOAL' : 'ACTIVE GOAL')}</span><button class="goal-menu" id="overview-open-goals" aria-label="View all goals">···</button></div><h3>${safeText(goal.title)}</h3><div class="goal-progress-label"><span>${current} / ${Number(goal.targetValue)} ${safeText(goal.unit)}</span><b>${Math.round(progress)}%</b></div><div class="goal-track"><span style="width:${progress}%"></span></div><div class="goal-foot"><span>Target ${safeText(goal.targetDate)}</span><span>${goal.linkedHabitIds.length} linked habits</span></div>`;
+  const tagText = safeText(goal.status === 'completed' ? t('goals.completedGoal') : t('goals.activeGoal'));
+  card.innerHTML = `<div class="goal-top"><span class="goal-icon">✦</span><span class="goal-tag">${tagText}</span><button class="goal-menu" id="overview-open-goals" aria-label="View all goals">···</button></div><h3>${safeText(goal.title)}</h3><div class="goal-progress-label"><span>${current} / ${Number(goal.targetValue)} ${safeText(goal.unit)}</span><b>${Math.round(progress)}%</b></div><div class="goal-track"><span style="width:${progress}%"></span></div><div class="goal-foot"><span>${t('goals.targetDate')} ${safeText(goal.targetDate)}</span><span>${t('goals.linkedHabitsCount', { count: goal.linkedHabitIds.length })}</span></div>`;
   $('#overview-open-goals').addEventListener('click', () => { showPage('insights'); switchInsightTab('performance', true); });
 }
 
@@ -1363,18 +1396,19 @@ function renderWeeklyReview(weekStart, weekEnd) {
     const skipped = habits.filter((h) => getOccurrenceStatus(state,h.id,key,dayKey)==='skipped').length;
     const missed = habits.filter((h) => getOccurrenceStatus(state,h.id,key,dayKey)==='missed').length;
     const isToday = key === dayKey;
-    return `<div class="review-day ${isToday ? 'is-today' : ''}"><strong>${new Date(`${key}T12:00:00`).toLocaleDateString('en-US',{weekday:'short'})}${isToday ? ' · Today' : ''}</strong><span>${complete} done</span><small>${skipped} skipped · ${missed} missed</small></div>`;
+    const dayName = window.HabitualI18n ? window.HabitualI18n.formatDate(new Date(`${key}T12:00:00`), { weekday: 'short' }) : new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short' });
+    return `<div class="review-day ${isToday ? 'is-today' : ''}"><strong>${dayName}${isToday ? ' · ' + t('overview.today') : ''}</strong><span>${complete} ${t('common.done')}</span><small>${skipped} ${t('common.skipped')} · ${missed} ${t('common.missed')}</small></div>`;
   }).join('');
   panel.innerHTML = `<div class="review-summary">
-    <div><strong>${Math.round(current.rate*100)}%</strong><span>completion rate</span></div>
-    <div><strong>${activeDays}</strong><span>consistent days</span></div>
-    <div><strong style="color:${delta > 0 ? '#3b6630' : delta < 0 ? '#b91c1c' : 'inherit'}">${delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : ''}${delta}%</strong><span>vs previous week</span></div>
-    <div><strong>${best ? safeText(best.habit.name) : '—'}</strong><span>👑 strongest habit</span></div>
-    <div><strong>${weakest && weakest !== best ? safeText(weakest.habit.name) : '—'}</strong><span>🌱 gentle focus</span></div>
+    <div><strong>${Math.round(current.rate*100)}%</strong><span>${t('insights.statCompletionRate')}</span></div>
+    <div><strong>${activeDays}</strong><span>${t('insights.consistentDays')}</span></div>
+    <div><strong style="color:${delta > 0 ? '#3b6630' : delta < 0 ? '#b91c1c' : 'inherit'}">${delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : ''}${delta}%</strong><span>${t('insights.vsPreviousWeek')}</span></div>
+    <div><strong>${best ? safeText(best.habit.name) : '—'}</strong><span>${t('insights.strongestHabit')}</span></div>
+    <div><strong>${weakest && weakest !== best ? safeText(weakest.habit.name) : '—'}</strong><span>${t('insights.gentleFocus')}</span></div>
   </div>
-  <div class="review-days">${statuses || '<p>No scheduled occurrences this week yet.</p>'}</div>
+  <div class="review-days">${statuses || `<p>${t('insights.noOccurrencesWeek')}</p>`}</div>
   <div class="behavior-notes">${generateBehaviorInsights(ranked, weekStart, end)}</div>
-  <button class="settings-save" id="weekly-reflect">Reflect in journal <span>→</span></button>`;
+  <button class="settings-save" id="weekly-reflect">${t('insights.reflectInJournal')}</button>`;
   $('#weekly-reflect').addEventListener('click', () => {
     const prompt = `Weekly review (${weekStart} – ${end})\nCompletion: ${Math.round(current.rate*100)}% (${current.completed}/${current.eligible})\nConsistency: ${activeDays} active days\nBest habit: ${best?.habit.name || 'Not enough data'}\nHabit to support: ${weakest?.habit.name || 'Not enough data'}\n\nWhat helped you show up this week? What small adjustment would make next week easier?`;
     state.journalDraft = { date: dayKey, note: prompt, mood: pendingMood };
@@ -1425,9 +1459,9 @@ function renderHabitAnalytics(weekStart) {
     const best = calculateBestStreak(habit,state.checks,dayKey), current = currentStreak(habit.id);
     const weekdayStats = Array.from({length:7},(_,day)=>{let c=0,t=0;for(const date of getScheduledOccurrences(habit,from,dayKey))if(new Date(`${date}T00:00:00Z`).getUTCDay()===day){const status=getOccurrenceStatus(state,habit.id,date,dayKey);if(status!=='skipped'){t++;if(status==='completed')c++;}}return {day,rate:t?c/t:-1,total:t};}).filter(x=>x.total>=1);
     weekdayStats.sort((a,b)=>b.rate-a.rate);
-    const label = (entry)=>entry?new Date(Date.UTC(2026,0,entry.day+4)).toLocaleDateString('en-US',{weekday:'short'}):'—';
+    const label = (entry)=>entry?(window.HabitualI18n ? window.HabitualI18n.formatDate(new Date(Date.UTC(2026,0,entry.day+4)), { weekday: 'short' }) : new Date(Date.UTC(2026,0,entry.day+4)).toLocaleDateString('en-US',{weekday:'short'})):'—';
     const trend = (now, before) => {
-      if (!now.eligible || !before.eligible) return '<span class="habit-trend-chip">New</span>';
+      if (!now.eligible || !before.eligible) return `<span class="habit-trend-chip">${t('insights.tabBadgeNew')}</span>`;
       const diff = Math.round((now.rate - before.rate) * 100);
       if (diff > 0) return `<span class="habit-trend-chip up">↑ +${diff}%</span>`;
       if (diff < 0) return `<span class="habit-trend-chip down">↓ ${diff}%</span>`;
@@ -1439,14 +1473,14 @@ function renderHabitAnalytics(weekStart) {
         <span class="habit-analytics-icon" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</span>
         <div>
           <strong>${safeText(habit.name)}</strong>
-          <small>${Math.round(rate.rate*100)}% overall (${rate.completed}/${rate.eligible})</small>
+          <small>${Math.round(rate.rate*100)}% ${t('insights.overall')} (${rate.completed}/${rate.eligible})</small>
         </div>
       </div>
-      <div><span class="streak-pill-chip">♨ ${current} streak</span><small style="display:block;margin-top:4px;color:var(--muted)">Record: ${best}</small></div>
-      <div><span>Week ${trend(thisWeek,previousWeek)}</span><small style="display:block;margin-top:4px;color:var(--muted)">Month ${trend(thisMonth,previousMonth)}</small></div>
-      <div><span style="font-weight:700;font-size:12px;color:var(--ink)">Peak ${label(weekdayStats[0])}</span><small style="display:block;margin-top:4px;color:var(--muted)">Lowest ${label(weekdayStats.at(-1))}</small></div>
+      <div><span class="streak-pill-chip">♨ ${t('overview.streakCount', { count: current })}</span><small style="display:block;margin-top:4px;color:var(--muted)">${t('insights.recordStreak', { count: best })}</small></div>
+      <div><span>${t('insights.weekTrend', { trend: trend(thisWeek,previousWeek) })}</span><small style="display:block;margin-top:4px;color:var(--muted)">${t('insights.monthTrend', { trend: trend(thisMonth,previousMonth) })}</small></div>
+      <div><span style="font-weight:700;font-size:12px;color:var(--ink)">${t('insights.peakDay', { day: label(weekdayStats[0]) })}</span><small style="display:block;margin-top:4px;color:var(--muted)">${t('insights.lowestDay', { day: label(weekdayStats.at(-1)) })}</small></div>
     </article>`;
-  }).join('') : '<div class="insights-empty">Add a habit to see performance insights.</div>';
+  }).join('') : `<div class="insights-empty">${t('insights.addHabitPerformance')}</div>`;
 }
 
 function renderAutopsyInsights() {
@@ -1455,14 +1489,14 @@ function renderAutopsyInsights() {
 
   const analysis = analyzeAutopsy(state, { lookbackDays: 30, todayKey: dayKey });
   if (!state.habits.length) {
-    host.innerHTML = '<p class="insights-empty">Add a habit to start tracking and analyzing patterns.</p>';
+    host.innerHTML = `<p class="insights-empty">${t('autopsy.noObstacles')}</p>`;
     return;
   }
 
   const topObstacle = analysis.topReason;
   const primaryObstacleHtml = topObstacle
-    ? `<strong>${topObstacle.icon} ${safeText(topObstacle.label)}</strong><small>${topObstacle.percentage}% of rest & missed days</small>`
-    : '<strong>✨ Clear rhythm</strong><small>No obstacles recorded yet</small>';
+    ? `<strong>${topObstacle.icon} ${safeText(t('autopsy.reason.' + topObstacle.key) || topObstacle.label)}</strong><small>${t('autopsy.pctOfRestMissed', { pct: topObstacle.percentage })}</small>`
+    : `<strong>${t('autopsy.clearRhythm')}</strong><small>${t('autopsy.noObstacles')}</small>`;
 
   let breakdownHtml = '';
   if (analysis.reasonBreakdown.length) {
@@ -1471,7 +1505,7 @@ function renderAutopsyInsights() {
         ${analysis.reasonBreakdown.map((r) => `
           <div class="autopsy-breakdown-item">
             <div class="autopsy-breakdown-meta">
-              <span class="autopsy-breakdown-label">${r.icon} ${safeText(r.label)}</span>
+              <span class="autopsy-breakdown-label">${r.icon} ${safeText(t('autopsy.reason.' + r.key) || r.label)}</span>
               <span><b>${r.count}</b> <small style="color:var(--muted)">(${r.percentage}%)</small></span>
             </div>
             <div class="autopsy-breakdown-track">
@@ -1482,14 +1516,14 @@ function renderAutopsyInsights() {
       </div>
     `;
   } else {
-    breakdownHtml = '<p class="insights-empty" style="padding:10px 0">No skips or missed habits recorded in the last 30 days. Remarkable momentum!</p>';
+    breakdownHtml = `<p class="insights-empty" style="padding:10px 0">${t('autopsy.noSkips')}</p>`;
   }
 
   let recsHtml = '';
   if (analysis.recommendations.length) {
     recsHtml = `
       <div>
-        <div class="autopsy-section-title" style="margin-bottom:10px">Smart Recovery Recommendations</div>
+        <div class="autopsy-section-title" style="margin-bottom:10px">${t('autopsy.smartRecommendations')}</div>
         <div class="autopsy-recommendations">
           ${analysis.recommendations.map((rec) => `
             <article class="autopsy-rec-card">
@@ -1515,18 +1549,22 @@ function renderAutopsyInsights() {
   if (recentRecords.length) {
     logHtml = `
       <div>
-        <div class="autopsy-section-title" style="margin-bottom:10px">Recent Autopsy Log</div>
+        <div class="autopsy-section-title" style="margin-bottom:10px">${t('autopsy.recentLog')}</div>
         <div class="autopsy-records-table" style="display:flex;flex-direction:column;gap:6px">
-          ${recentRecords.map((rec) => `
+          ${recentRecords.map((rec) => {
+            const dateStr = window.HabitualI18n ? window.HabitualI18n.formatDate(new Date(`${rec.date}T12:00:00Z`), { weekday: 'short', month: 'short', day: 'numeric' }) : new Date(`${rec.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            const reasonLbl = safeText(t('autopsy.reason.' + rec.reasonInfo.id) || rec.reasonInfo.label);
+            return `
             <div class="autopsy-record-row" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface-muted,#f8fafc);border-radius:10px;border:1px solid var(--border,#e2e8f0);font-size:13px">
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                 <strong>${safeText(rec.habitName)}</strong>
-                <span class="autopsy-badge-pill" style="margin:0">${rec.reasonInfo.icon} ${safeText(rec.reasonInfo.label)}</span>
+                <span class="autopsy-badge-pill" style="margin:0">${rec.reasonInfo.icon} ${reasonLbl}</span>
                 ${rec.reasonNote ? `<span style="color:var(--muted);font-style:italic">“${safeText(rec.reasonNote)}”</span>` : ''}
               </div>
-              <span style="font-size:12px;color:var(--muted);white-space:nowrap">${new Date(`${rec.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+              <span style="font-size:12px;color:var(--muted);white-space:nowrap">${dateStr}</span>
             </div>
-          `).join('')}
+            `;
+          }).join('')}
         </div>
       </div>
     `;
@@ -1535,23 +1573,23 @@ function renderAutopsyInsights() {
   host.innerHTML = `
     <div class="autopsy-stat-cards">
       <div class="autopsy-mini-stat">
-        <small>Primary Obstacle</small>
+        <small>${t('autopsy.primaryObstacle')}</small>
         ${primaryObstacleHtml}
       </div>
       <div class="autopsy-mini-stat">
-        <small>Intentional Rest Days</small>
+        <small>${t('autopsy.intentionalRest')}</small>
         <strong>☕ ${analysis.skippedCount}</strong>
-        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">Streaks preserved</small>
+        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">${t('autopsy.streaksPreserved')}</small>
       </div>
       <div class="autopsy-mini-stat">
-        <small>Unresolved Misses</small>
+        <small>${t('autopsy.unresolvedMisses')}</small>
         <strong>⚡ ${analysis.missedCount}</strong>
-        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">In the last 30 days</small>
+        <small style="text-transform:none;letter-spacing:normal;color:var(--muted)">${t('autopsy.last30Days')}</small>
       </div>
     </div>
 
     <div>
-      <div class="autopsy-section-title" style="margin-bottom:10px">Obstacle Distribution (Last 30 Days)</div>
+      <div class="autopsy-section-title" style="margin-bottom:10px">${t('autopsy.obstacleDist')}</div>
       ${breakdownHtml}
     </div>
 
@@ -1570,6 +1608,8 @@ function renderResilienceBreakdown() {
   const repPct = total ? Math.max(0, 100 - stdPct - microPct) : 0;
   const circumference = Math.round(2 * Math.PI * 40 * 10) / 10;
   const strokeOffset = Math.round((circumference - (circumference * Math.min(100, Math.max(0, metrics.resilienceRatio))) / 100) * 10) / 10;
+
+  const tagline = metrics.resilienceRatio >= 25 ? t('insights.resilienceTaglineHigh') : metrics.totalCompletions > 0 ? t('insights.resilienceTaglineMid') : t('insights.resilienceTaglineReady');
 
   host.innerHTML = `
     <div class="resilience-dashboard-card">
@@ -1590,34 +1630,36 @@ function renderResilienceBreakdown() {
             </svg>
             <div class="gauge-center">
               <span class="gauge-value">${metrics.resilienceRatio}<sup>%</sup></span>
-              <span class="gauge-sub">Độ bền</span>
+              <span class="gauge-sub">${t('insights.resilienceScore')}</span>
             </div>
           </div>
           <div class="resilience-hero-info">
             <div class="resilience-hero-tag">
               <span class="shield-pulse-dot"></span>
-              <span>BẢO VỆ ĐỘ BỀN STREAK</span>
+              <span>${t('insights.resilienceTag')}</span>
             </div>
-            <h3>${metrics.resilienceRatio >= 25 ? 'Độ bền thói quen rất cao!' : metrics.totalCompletions > 0 ? 'Đang bảo toàn đà phát triển ổn định' : 'Hệ thống bảo hiểm streak sẵn sàng'}</h3>
-            <p>Khi gặp ngày bận rộn hay mệt mỏi, Micro-Habits (2 phút) và Khiên bảo hiểm 48h sẽ bảo vệ chuỗi thói quen không bị gián đoạn.</p>
+            <h3>${tagline}</h3>
+            <p>${t('insights.resilienceExplanation')}</p>
           </div>
         </div>
 
         <div class="resilience-shield-inventory">
           <div class="inventory-head">
-            <span class="inventory-title">KHIÊN BẢO VỆ STREAK</span>
-            <span class="inventory-count">${metrics.availableShields}/${metrics.maxShields} Sẵn sàng</span>
+            <span class="inventory-title">${t('insights.shieldsInventory')}</span>
+            <span class="inventory-count">${t('insights.readyShieldsCount', { available: metrics.availableShields, max: metrics.maxShields })}</span>
           </div>
           <div class="shield-token-track">
             ${Array.from({ length: metrics.maxShields }, (_, i) => {
               const isFilled = i < metrics.availableShields;
-              return `<div class="shield-token-pill ${isFilled ? 'is-active' : 'is-empty'}" title="${isFilled ? 'Khiên bảo vệ sẵn sàng tự kích hoạt' : 'Khiên trống'}">
+              const titleStr = isFilled ? t('insights.shieldReady') : t('insights.shieldEmpty');
+              const labelStr = isFilled ? t('insights.shieldLabelReady') : t('insights.shieldLabelEmpty');
+              return `<div class="shield-token-pill ${isFilled ? 'is-active' : 'is-empty'}" title="${titleStr}">
                 <span class="shield-icon">${isFilled ? '🛡️' : '⚪'}</span>
-                <span class="shield-label">${isFilled ? 'Sẵn sàng' : 'Chưa có'}</span>
+                <span class="shield-label">${labelStr}</span>
               </div>`;
             }).join('')}
           </div>
-          <div class="inventory-hint">Tự động cứu chuỗi khi quên check-in trong vòng 48h.</div>
+          <div class="inventory-hint">${t('insights.shieldHint')}</div>
         </div>
       </div>
 
@@ -1627,17 +1669,17 @@ function renderResilienceBreakdown() {
           <div class="stat-box-icon mint-glow">✓</div>
           <div class="stat-box-body">
             <div class="stat-box-top">
-              <span class="stat-box-title">Chuẩn 100% mục tiêu</span>
+              <span class="stat-box-title">${t('insights.statBoxStandard')}</span>
               <span class="stat-box-pct mint">${stdPct}%</span>
             </div>
             <div class="stat-box-number">
               <strong>${metrics.standardCount}</strong>
-              <small>lần hoàn thành</small>
+              <small>${t('insights.statBoxCompletions')}</small>
             </div>
             <div class="stat-box-bar">
               <div class="bar-fill mint" style="width: ${Math.max(6, stdPct)}%"></div>
             </div>
-            <span class="stat-box-desc">Nỗ lực tối đa theo kế hoạch ban đầu</span>
+            <span class="stat-box-desc">${t('insights.statBoxStandardDesc')}</span>
           </div>
         </div>
 
@@ -1645,17 +1687,17 @@ function renderResilienceBreakdown() {
           <div class="stat-box-icon amber-glow">⚡</div>
           <div class="stat-box-body">
             <div class="stat-box-top">
-              <span class="stat-box-title">Micro-Habit đàn hồi (2m)</span>
+              <span class="stat-box-title">${t('insights.statBoxMicro')}</span>
               <span class="stat-box-pct amber">${microPct}%</span>
             </div>
             <div class="stat-box-number">
               <strong>${metrics.microCount}</strong>
-              <small>lần cứu streak</small>
+              <small>${t('insights.statBoxMicroUnit')}</small>
             </div>
             <div class="stat-box-bar">
               <div class="bar-fill amber" style="width: ${Math.max(6, microPct)}%"></div>
             </div>
-            <span class="stat-box-desc">Phiên bản hạ thấp rào cản ngày bận</span>
+            <span class="stat-box-desc">${t('insights.statBoxMicroDesc')}</span>
           </div>
         </div>
 
@@ -1663,17 +1705,17 @@ function renderResilienceBreakdown() {
           <div class="stat-box-icon indigo-glow">🔧</div>
           <div class="stat-box-body">
             <div class="stat-box-top">
-              <span class="stat-box-title">Khôi phục chuộc streak</span>
+              <span class="stat-box-title">${t('insights.statBoxRepaired')}</span>
               <span class="stat-box-pct indigo">${repPct}%</span>
             </div>
             <div class="stat-box-number">
               <strong>${metrics.repairedCount}</strong>
-              <small>lần chuộc thành công</small>
+              <small>${t('insights.statBoxRepairedUnit')}</small>
             </div>
             <div class="stat-box-bar">
               <div class="bar-fill indigo" style="width: ${Math.max(6, repPct)}%"></div>
             </div>
-            <span class="stat-box-desc">Qua thử thách bù 48h hoặc bảo hiểm</span>
+            <span class="stat-box-desc">${t('insights.statBoxRepairedDesc')}</span>
           </div>
         </div>
       </div>
@@ -1683,22 +1725,22 @@ function renderResilienceBreakdown() {
         <div class="spectrum-header">
           <div class="spectrum-title-wrap">
             <span class="spectrum-dot"></span>
-            <strong>Cơ cấu chất lượng check-in</strong>
+            <strong>${t('insights.spectrumTitle')}</strong>
           </div>
-          <span class="spectrum-total">Tổng cộng <b>${metrics.totalCompletions}</b> lần check-in</span>
+          <span class="spectrum-total">${t('insights.spectrumTotal', { count: metrics.totalCompletions })}</span>
         </div>
 
         <div class="spectrum-track-wrap">
           <div class="spectrum-track">
-            ${total === 0 ? '<div class="spectrum-seg seg-empty" style="width:100%"><span>Chưa có check-in</span></div>' : `
-              <div class="spectrum-seg seg-standard" style="width: ${stdPct}%" title="Chuẩn 100%: ${metrics.standardCount} (${stdPct}%)">
-                ${stdPct >= 18 ? `<span>${stdPct}% Chuẩn</span>` : ''}
+            ${total === 0 ? `<div class="spectrum-seg seg-empty" style="width:100%"><span>${t('insights.spectrumEmpty')}</span></div>` : `
+              <div class="spectrum-seg seg-standard" style="width: ${stdPct}%" title="${t('insights.distStandard')}: ${metrics.standardCount} (${stdPct}%)">
+                ${stdPct >= 18 ? `<span>${stdPct}% ${t('insights.distStandard')}</span>` : ''}
               </div>
-              <div class="spectrum-seg seg-micro" style="width: ${microPct}%" title="Micro đàn hồi: ${metrics.microCount} (${microPct}%)">
-                ${microPct >= 18 ? `<span>${microPct}% Micro</span>` : ''}
+              <div class="spectrum-seg seg-micro" style="width: ${microPct}%" title="${t('insights.distMicro')}: ${metrics.microCount} (${microPct}%)">
+                ${microPct >= 18 ? `<span>${microPct}% ${t('insights.distMicro')}</span>` : ''}
               </div>
-              <div class="spectrum-seg seg-repaired" style="width: ${repPct}%" title="Khôi phục: ${metrics.repairedCount} (${repPct}%)">
-                ${repPct >= 18 ? `<span>${repPct}% Bù</span>` : ''}
+              <div class="spectrum-seg seg-repaired" style="width: ${repPct}%" title="${t('insights.distRepaired')}: ${metrics.repairedCount} (${repPct}%)">
+                ${repPct >= 18 ? `<span>${repPct}% ${t('insights.distRepaired')}</span>` : ''}
               </div>
             `}
           </div>
@@ -1707,19 +1749,19 @@ function renderResilienceBreakdown() {
         <div class="spectrum-legend-chips">
           <div class="legend-chip chip-standard">
             <span class="chip-dot"></span>
-            <span class="chip-label">Chuẩn (${metrics.standardCount})</span>
+            <span class="chip-label">${t('insights.legendStandard', { count: metrics.standardCount })}</span>
           </div>
           <div class="legend-chip chip-micro">
             <span class="chip-dot"></span>
-            <span class="chip-label">Micro (${metrics.microCount})</span>
+            <span class="chip-label">${t('insights.legendMicro', { count: metrics.microCount })}</span>
           </div>
           <div class="legend-chip chip-repaired">
             <span class="chip-dot"></span>
-            <span class="chip-label">Khôi phục (${metrics.repairedCount})</span>
+            <span class="chip-label">${t('insights.legendRepaired', { count: metrics.repairedCount })}</span>
           </div>
           <div class="legend-chip chip-shielded">
             <span class="chip-dot"></span>
-            <span class="chip-label">Khiên bảo vệ (${metrics.availableShields}/${metrics.maxShields})</span>
+            <span class="chip-label">${t('insights.legendShields', { available: metrics.availableShields, max: metrics.maxShields })}</span>
           </div>
         </div>
       </div>
@@ -1741,7 +1783,7 @@ function renderActiveChainFlow() {
     const isCurrent = step.isCurrent;
     const statusClass = isDone ? 'is-done' : isCurrent ? 'is-current' : 'is-waiting';
     const tagClass = isDone ? 'tag-done' : isCurrent ? 'tag-next' : 'tag-waiting';
-    const tagText = isDone ? '✓ Done' : isCurrent ? 'Next Up' : 'Waiting';
+    const tagText = isDone ? t('chain.done') : isCurrent ? t('chain.nextUp') : t('chain.waiting');
     const numDisplay = isDone ? '✓' : (step.stepIndex + 1);
 
     return `
@@ -1766,11 +1808,11 @@ function renderActiveChainFlow() {
       <div class="chain-combo-text">
         <span style="font-size:1.4rem;">🎉</span>
         <div>
-          <strong>Sequential Chain Complete!</strong>
-          <div style="font-size:0.8rem;opacity:0.9;">You maintained flow state through all stacked habits (+100 Synergy XP)</div>
+          <strong>${t('chain.comboTitle')}</strong>
+          <div style="font-size:0.8rem;opacity:0.9;">${t('chain.comboDesc')}</div>
         </div>
       </div>
-      <span class="chain-combo-badge">Combo 100%</span>
+      <span class="chain-combo-badge">${t('chain.comboBadge')}</span>
     </div>
   ` : '';
 
@@ -1778,7 +1820,7 @@ function renderActiveChainFlow() {
     <article class="active-chain-card">
       <div class="chain-card-header">
         <div class="chain-title-group">
-          <span class="chain-badge">🔗 Habit Stacking Chain</span>
+          <span class="chain-badge">🔗 ${t('habits.chainTag')}</span>
           <span class="chain-routine-name">${safeText(chain.routineName || 'Daily Flow')}</span>
         </div>
         <span class="chain-progress-pill">${chain.completedSteps} of ${chain.totalSteps} completed (${chain.completionPercent}%)</span>
@@ -1804,8 +1846,8 @@ function renderCorrelationInsights() {
     container.innerHTML = `
       <div class="empty-habits" style="padding:1.5rem;text-align:center;">
         <span style="font-size:2rem;display:block;margin-bottom:0.5rem;">📊</span>
-        <strong>Building your correlation profile…</strong>
-        <p>Check in for a couple more days to unlock Keystone Habit discovery and pairwise synergy correlations.</p>
+        <strong>${t('insights.emptySynergyTitle')}</strong>
+        <p>${t('insights.emptySynergyDesc')}</p>
       </div>
     `;
     return;
@@ -1818,7 +1860,7 @@ function renderCorrelationInsights() {
     const liftSign = kh.liftPercentage >= 0 ? '+' : '';
     keystoneHtml = `
       <article class="keystone-hero-card">
-        <span class="keystone-badge-tag">👑 Keystone Habit Found</span>
+        <span class="keystone-badge-tag">👑 ${t('insights.keystoneFound')}</span>
         <div class="keystone-content-grid">
           <div class="keystone-avatar-box">
             ${kh.emoji || '⭐'}
@@ -1826,11 +1868,11 @@ function renderCorrelationInsights() {
           <div class="keystone-details">
             <h3>${safeText(kh.name)}</h3>
             <div class="keystone-metric-row">
-              <span class="keystone-lift-pill">⚡ ${liftSign}${kh.liftPercentage}% Success Lift</span>
-              <span style="font-size:0.82rem;font-weight:600;color:var(--text-secondary);">${kh.completedDays} / ${kh.totalScheduledDays} days completed</span>
+              <span class="keystone-lift-pill">⚡ ${t('insights.keystoneLift', { lift: `${liftSign}${kh.liftPercentage}` })}</span>
+              <span style="font-size:0.82rem;font-weight:600;color:var(--text-secondary);">${t('insights.keystoneDays', { done: kh.completedDays, total: kh.totalScheduledDays })}</span>
             </div>
             <p class="keystone-explanation">
-              When you do <b>${safeText(kh.name)}</b>, your overall completion rate across all other habits is <b>${kh.liftRateWhenDone}%</b> (vs only <b>${kh.liftRateWhenMissed}%</b> on days you skip it). Prioritize this habit first to spark a positive domino effect!
+              ${t('insights.keystoneExpl', { name: safeText(kh.name), rateWhenDone: kh.liftRateWhenDone, rateWhenMissed: kh.liftRateWhenMissed })}
             </p>
           </div>
         </div>
@@ -1840,7 +1882,7 @@ function renderCorrelationInsights() {
     keystoneHtml = `
       <div class="empty-habits" style="padding:1rem;">
         <span>🌱</span>
-        <p>Keep checking in to reveal your top Keystone Habit.</p>
+        <p>${t('insights.emptySynergyDesc')}</p>
       </div>
     `;
   }
@@ -1856,9 +1898,9 @@ function renderCorrelationInsights() {
             <span class="synergy-arrow">➔</span>
             <div class="synergy-node"><span>${syn.habitB.emoji || '✨'}</span><span>${safeText(syn.habitB.name)}</span></div>
           </div>
-          <span class="synergy-boost-badge">+${syn.synergyBoostPercent}% Probability Boost</span>
+          <span class="synergy-boost-badge">${t('insights.synergyBoost', { boost: syn.synergyBoostPercent })}</span>
           <p class="synergy-description">
-            Completing <b>${safeText(syn.habitA.name)}</b> increases your likelihood of completing <b>${safeText(syn.habitB.name)}</b> from ${syn.probWithoutA}% to <b>${syn.probGivenA}%</b>.
+            ${t('insights.synergyTrigger', { trigger: safeText(syn.habitA.name), target: safeText(syn.habitB.name), prob: syn.probGivenA, boost: syn.synergyBoostPercent })}
           </p>
         </div>
       `;
@@ -1866,7 +1908,7 @@ function renderCorrelationInsights() {
 
     synergiesHtml = `
       <div>
-        <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:0.75rem;color:var(--text-primary);">🔗 Top Habit Synergies (Natural Habit Stacks)</h3>
+        <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:0.75rem;color:var(--text-primary);">🔗 ${t('insights.synergiesTitle')}</h3>
         <div class="synergy-cards-grid">
           ${cards}
         </div>
@@ -1880,44 +1922,44 @@ function renderCorrelationInsights() {
   if (mc.greatMoodDays > 0 || mc.goodMoodDays > 0 || mc.okayMoodDays > 0 || mc.lowMoodDays > 0) {
     const bulletproofList = analysis.bulletproofHabits.length > 0
       ? analysis.bulletproofHabits.map((h) => `<b>${h.emoji || '✨'} ${safeText(h.name)}</b> (${h.lowMoodRate}%)`).join(', ')
-      : 'None yet (elastic micro-habits help build this!)';
+      : t('insights.bulletproofEmpty');
 
     moodHtml = `
       <article class="mood-correlation-card">
         <div>
-          <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:0.25rem;color:var(--text-primary);">🧠 Mood Resilience & Energy Correlation</h3>
-          <p style="font-size:0.82rem;color:var(--text-secondary);margin:0;">How your habit execution shifts based on journal reflections.</p>
+          <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:0.25rem;color:var(--text-primary);">🧠 ${t('insights.moodTitle')}</h3>
+          <p style="font-size:0.82rem;color:var(--text-secondary);margin:0;">${isViLang() ? 'Cách tỷ lệ hoàn thành thói quen biến đổi theo tâm trạng nhật ký.' : 'How your habit execution shifts based on journal reflections.'}</p>
         </div>
         <div class="mood-rates-grid">
           <div class="mood-rate-box">
             <span class="mood-box-emoji">🤩</span>
-            <span class="mood-box-title">Great Mood</span>
+            <span class="mood-box-title">${t('journal.moodGreat')}</span>
             <strong class="mood-box-val">${mc.rates.Great}%</strong>
-            <small style="color:var(--muted);">${mc.greatMoodDays} days</small>
+            <small style="color:var(--muted);">${mc.greatMoodDays} ${t('overview.days')}</small>
           </div>
           <div class="mood-rate-box">
             <span class="mood-box-emoji">😊</span>
-            <span class="mood-box-title">Good Mood</span>
+            <span class="mood-box-title">${t('journal.moodGood')}</span>
             <strong class="mood-box-val">${mc.rates.Good}%</strong>
-            <small style="color:var(--muted);">${mc.goodMoodDays} days</small>
+            <small style="color:var(--muted);">${mc.goodMoodDays} ${t('overview.days')}</small>
           </div>
           <div class="mood-rate-box">
             <span class="mood-box-emoji">😐</span>
-            <span class="mood-box-title">Okay Mood</span>
+            <span class="mood-box-title">${t('journal.moodOkay')}</span>
             <strong class="mood-box-val">${mc.rates.Okay}%</strong>
-            <small style="color:var(--muted);">${mc.okayMoodDays} days</small>
+            <small style="color:var(--muted);">${mc.okayMoodDays} ${t('overview.days')}</small>
           </div>
           <div class="mood-rate-box">
             <span class="mood-box-emoji">🌧️</span>
-            <span class="mood-box-title">Low Energy</span>
+            <span class="mood-box-title">${t('journal.moodLow')}</span>
             <strong class="mood-box-val">${mc.rates.Low}%</strong>
-            <small style="color:var(--muted);">${mc.lowMoodDays} days</small>
+            <small style="color:var(--muted);">${mc.lowMoodDays} ${t('overview.days')}</small>
           </div>
         </div>
         <div class="bulletproof-habits-callout">
           <span class="bulletproof-icon">🛡️</span>
           <div class="bulletproof-text">
-            <h4>Bulletproof Habits on Low Energy Days</h4>
+            <h4>${t('insights.bulletproofTitle')}</h4>
             <p>${bulletproofList}</p>
           </div>
         </div>
@@ -1943,14 +1985,15 @@ function renderShieldWidget() {
   const tokens = [];
   for (let i = 0; i < max; i++) {
     const isFull = i < available;
-    tokens.push(`<span class="shield-token ${isFull ? 'is-available' : 'is-used'}" title="${isFull ? 'Available Insurance Shield' : 'Used shield'}">${isFull ? '🛡️' : '⚪'}</span>`);
+    const tokenTitle = isFull ? t('shield.tokenAvailable') : t('shield.tokenUsed');
+    tokens.push(`<span class="shield-token ${isFull ? 'is-available' : 'is-used'}" title="${tokenTitle}">${isFull ? '🛡️' : '⚪'}</span>`);
   }
   container.innerHTML = `
-    <div class="streak-shield-widget" title="Streak Insurance shields protect your streak from life disruptions.">
+    <div class="streak-shield-widget" title="${t('shield.desc')}">
       <span class="shield-icon" aria-hidden="true">🛡️</span>
       <div class="shield-info">
-        <strong>Streak Insurance</strong>
-        <small>${available} of ${max} shields ready</small>
+        <strong>${t('shield.title')}</strong>
+        <small>${t('shield.ready', { available, max })}</small>
       </div>
       <div class="shield-tokens-row">${tokens.join('')}</div>
     </div>
@@ -1970,13 +2013,13 @@ function renderHabitDebtAlert() {
       <div class="debt-alert-main">
         <span class="debt-icon" aria-hidden="true">🚨</span>
         <div class="debt-alert-texts">
-          <strong>Habit Debt Alert: ${debts.length} missed check-in${debts.length === 1 ? '' : 's'} in the last 48h</strong>
-          <p>Your streak can still be saved! Use an Insurance Shield or complete a Make-up Challenge before time expires.</p>
+          <strong>${t('debt.alertTitle', { count: debts.length })}</strong>
+          <p>${t('debt.alertDesc')}</p>
         </div>
       </div>
       <div class="debt-alert-actions">
         <button type="button" class="debt-open-btn" id="open-debt-dialog-btn">
-          Repair Streaks (${debts.length}) <span>→</span>
+          ${t('debt.repairBtn', { count: debts.length })}
         </button>
       </div>
     </div>
@@ -1991,13 +2034,13 @@ function openDebtDialog() {
   const listEl = $('#debt-items-list');
   const settings = getStreakInsuranceSettings(state.settings);
   if (!debts.length) {
-    listEl.innerHTML = '<div class="empty-habits"><span>🛡️</span><strong>No broken streaks right now!</strong><p>You have no pending habit debts from the last 48 hours.</p></div>';
+    listEl.innerHTML = `<div class="empty-habits"><span>🛡️</span><strong>${t('debt.emptyTitle')}</strong><p>${t('debt.emptyDesc')}</p></div>`;
   } else {
     listEl.innerHTML = debts.map((debt) => {
       const habit = debt.habit;
       const canShield = settings.availableShields > 0;
       const category = safeText(habit.category || 'lifestyle');
-      const dateFormatted = new Date(`${debt.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      const dateFormatted = window.HabitualI18n ? window.HabitualI18n.formatDate(new Date(`${debt.date}T12:00:00Z`), { weekday: 'short', month: 'short', day: 'numeric' }) : new Date(`${debt.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
       const microDesc = habit.microGoal ? safeText(habit.microGoal) : safeText(habit.goal || 'Complete habit');
       return `
         <article class="debt-item-card">
@@ -2006,28 +2049,28 @@ function openDebtDialog() {
               <span class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</span>
               <div>
                 <strong>${safeText(habit.name)}</strong>
-                <small style="display:block;color:var(--muted)">Missed on ${dateFormatted}</small>
+                <small style="display:block;color:var(--muted)">${t('debt.missedOn', { date: dateFormatted })}</small>
               </div>
             </div>
-            <span class="debt-timer-badge">⏳ ${debt.hoursRemaining}h left to redeem</span>
+            <span class="debt-timer-badge">⏳ ${t('debt.timeLeft', { hours: debt.hoursRemaining })}</span>
           </div>
           <div class="debt-item-body">
             <div class="debt-option-row">
               <div class="debt-option-texts">
-                <strong>🛡️ Apply Streak Shield</strong>
-                <p>Instantly covers the miss and restores your unbroken streak. (${settings.availableShields} shields available)</p>
+                <strong>${t('debt.applyShieldTitle')}</strong>
+                <p>${t('debt.applyShieldDesc', { count: settings.availableShields })}</p>
               </div>
-              <button type="button" class="debt-action-btn shield-btn" data-debt-shield="${safeText(habit.id)}" data-debt-date="${safeText(debt.date)}" ${canShield ? '' : 'disabled title="No shields available"'}>
-                Use Shield 🛡️
+              <button type="button" class="debt-action-btn shield-btn" data-debt-shield="${safeText(habit.id)}" data-debt-date="${safeText(debt.date)}" ${canShield ? '' : `disabled title="${t('shield.tokenUsed')}"`}>
+                ${t('debt.useShieldBtn')}
               </button>
             </div>
             <div class="debt-option-row">
               <div class="debt-option-texts">
-                <strong>⚡ Complete 2-Min Make-up Challenge</strong>
-                <p>Do micro action: <em>"${microDesc}"</em> right now to redeem your streak honorably.</p>
+                <strong>${t('debt.challengeTitle')}</strong>
+                <p>${t('debt.challengeDesc', { micro: microDesc })}</p>
               </div>
               <button type="button" class="debt-action-btn redeem-btn" data-debt-redeem="${safeText(habit.id)}" data-debt-date="${safeText(debt.date)}">
-                Redeem Now ⚡
+                ${t('debt.redeemNowBtn')}
               </button>
             </div>
           </div>
@@ -2039,14 +2082,14 @@ function openDebtDialog() {
 }
 
 const JOURNAL_PROMPTS = [
-  { category: 'GRATITUDE & REFLECTION', question: 'What’s one small thing you did for yourself today?', hint: 'You don’t need the perfect words. Just start where you are.' },
-  { category: 'DAILY WINS', question: 'What felt effortless or unexpectedly satisfying today?', hint: 'Even finishing a warm cup of tea or sending an email counts.' },
-  { category: 'MINDFULNESS', question: 'What sounds, sights, or sensations stood out to you today?', hint: 'Anchoring in physical details brings peace to a busy mind.' },
-  { category: 'GROWTH & RESILIENCE', question: 'What challenged your patience or focus, and how did you meet it?', hint: 'Notice your inner response without judging yourself.' },
-  { category: 'RELATIONSHIPS', question: 'Who made you smile or feel understood recently?', hint: 'A moment of shared warmth is worth recording.' },
-  { category: 'EVENING RESET', question: 'What is one thought or worry you can safely put down until tomorrow?', hint: 'Give yourself permission to rest.' },
-  { category: 'VALUES & DIRECTION', question: 'Which habit today made you feel most connected to your true priorities?', hint: 'Rhythm is built one intentional choice at a time.' },
-  { category: 'CURIOSITY', question: 'What is something new you learned or noticed about yourself this week?', hint: 'Curiosity turns everyday routines into discoveries.' }
+  { category: 'GRATITUDE & REFLECTION', categoryVi: 'BIẾT ƠN & SUY NGẪM', question: 'What’s one small thing you did for yourself today?', questionVi: 'Điều nhỏ bé nào bạn đã làm cho bản thân hôm nay?', hint: 'You don’t need the perfect words. Just start where you are.', hintVi: 'Không cần lời văn trau chuốt. Hãy cứ bắt đầu tự nhiên.' },
+  { category: 'DAILY WINS', categoryVi: 'CHIẾN THẮNG TRONG NGÀY', question: 'What felt effortless or unexpectedly satisfying today?', questionVi: 'Điều gì hôm nay diễn ra nhẹ nhàng hoặc khiến bạn bất ngờ hài lòng?', hint: 'Even finishing a warm cup of tea or sending an email counts.', hintVi: 'Kể cả việc thưởng thức trọn vẹn tách trà ấm hay gửi xong một email.' },
+  { category: 'MINDFULNESS', categoryVi: 'TỈNH THỨC', question: 'What sounds, sights, or sensations stood out to you today?', questionVi: 'Âm thanh, hình ảnh hay cảm xúc nào đọng lại sâu sắc nhất hôm nay?', hint: 'Anchoring in physical details brings peace to a busy mind.', hintVi: 'Neo mình vào những chi tiết thực tại mang lại sự an yên cho tâm trí.' },
+  { category: 'GROWTH & RESILIENCE', categoryVi: 'TRƯỞNG THÀNH & KIÊN CƯỜNG', question: 'What challenged your patience or focus, and how did you meet it?', questionVi: 'Điều gì đã thử thách sự kiên nhẫn của bạn và bạn đã đón nhận nó thế nào?', hint: 'Notice your inner response without judging yourself.', hintVi: 'Lắng nghe phản ứng bên trong mà không hề phán xét bản thân.' },
+  { category: 'RELATIONSHIPS', categoryVi: 'KẾT NỐI & TÌNH CẢM', question: 'Who made you smile or feel understood recently?', questionVi: 'Ai đã mang lại cho bạn nụ cười hay cảm giác được thấu hiểu gần đây?', hint: 'A moment of shared warmth is worth recording.', hintVi: 'Một khoảnh khắc sẻ chia ấm áp rất đáng để lưu giữ.' },
+  { category: 'EVENING RESET', categoryVi: 'LẮNG ĐỌNG BUỔI TỐI', question: 'What is one thought or worry you can safely put down until tomorrow?', questionVi: 'Mối bận tâm nào bạn có thể yên tâm gác lại cho đến ngày mai?', hint: 'Give yourself permission to rest.', hintVi: 'Hãy cho phép bản thân được nghỉ ngơi trọn vẹn.' },
+  { category: 'VALUES & DIRECTION', categoryVi: 'GIÁ TRỊ & HƯỚNG ĐI', question: 'Which habit today made you feel most connected to your true priorities?', questionVi: 'Thói quen nào hôm nay giúp bạn gắn kết nhất với mục tiêu thực sự?', hint: 'Rhythm is built one intentional choice at a time.', hintVi: 'Nhịp sống bền vững được dệt nên từ từng lựa chọn có chủ đích.' },
+  { category: 'CURIOSITY', categoryVi: 'TÒ MÒ & KHÁM PHÁ', question: 'What is something new you learned or noticed about yourself this week?', questionVi: 'Điều mới mẻ nào bạn nhận ra về bản thân trong tuần này?', hint: 'Curiosity turns everyday routines into discoveries.', hintVi: 'Sự hiếu kỳ biến những thói quen bình dị thành những phát kiến thú vị.' }
 ];
 
 let journalEditingDate = null;
@@ -2084,9 +2127,14 @@ function getJournalStats() {
     if (e.mood && moodCounts[e.mood] !== undefined) moodCounts[e.mood]++;
     if (e.note) totalWords += e.note.trim().split(/\s+/).filter(Boolean).length;
   });
-  let topMood = 'No mood yet';
+  let topMood = t('journal.noMoodYet');
   let maxCount = 0;
-  const moodLabels = { Great: '☀ Great', Good: '☺ Good', Okay: '◡ Okay', Low: '☁ Low' };
+  const moodLabels = {
+    Great: `☀ ${t('journal.mood.great')}`,
+    Good: `☺ ${t('journal.mood.good')}`,
+    Okay: `◡ ${t('journal.mood.okay')}`,
+    Low: `☁ ${t('journal.mood.low')}`
+  };
   for (const [mood, count] of Object.entries(moodCounts)) {
     if (count > maxCount) {
       maxCount = count;
@@ -2102,7 +2150,7 @@ function updateJournalCounters() {
   const val = note.value || '';
   const words = val.trim() ? val.trim().split(/\s+/).filter(Boolean).length : 0;
   const wordEl = $('#journal-word-count');
-  if (wordEl) wordEl.textContent = `${words} word${words === 1 ? '' : 's'}`;
+  if (wordEl) wordEl.textContent = t('journal.wordsCount', { count: words });
   const charEl = $('#journal-char-count');
   if (charEl) charEl.textContent = `${val.length}/1200`;
 }
@@ -2110,15 +2158,15 @@ function updateJournalCounters() {
 function updateSelectedMoodLabel(mood) {
   const moodLabel = $('#selected-mood');
   const moodDesc = $('#selected-mood-desc');
-  if (moodLabel) moodLabel.textContent = mood || 'No mood selected';
+  if (moodLabel) moodLabel.textContent = mood ? t(`journal.mood.${mood.toLowerCase()}`) : t('journal.noMoodSelected');
   if (moodDesc) {
     const descMap = {
-      Great: 'Radiant & energized ☀',
-      Good: 'Peaceful & steady ☺',
-      Okay: 'Balanced & reflective ◡',
-      Low: 'Tender or quiet ☁'
+      Great: t('journal.moodDesc.great'),
+      Good: t('journal.moodDesc.good'),
+      Okay: t('journal.moodDesc.okay'),
+      Low: t('journal.moodDesc.low')
     };
-    moodDesc.textContent = mood ? (descMap[mood] || mood) : 'No mood selected';
+    moodDesc.textContent = mood ? (descMap[mood] || mood) : t('journal.noMoodSelected');
   }
   document.querySelectorAll('[data-mood]').forEach((button) => {
     button.classList.toggle('selected', button.dataset.mood === mood);
@@ -2151,9 +2199,9 @@ function renderJournalTimeline() {
   if (countEl) {
     const total = (state.entries || []).length;
     if (list.length === total) {
-      countEl.textContent = `${total} ${total === 1 ? 'reflection' : 'reflections'}`;
+      countEl.textContent = t('journal.reflectionsCount', { count: total });
     } else {
-      countEl.textContent = `Showing ${list.length} of ${total} reflections`;
+      countEl.textContent = t('journal.showingCount', { current: list.length, total });
     }
   }
 
@@ -2162,9 +2210,9 @@ function renderJournalTimeline() {
       host.innerHTML = `
         <div class="journal-empty-state">
           <div class="empty-state-icon" aria-hidden="true">⌕</div>
-          <strong>No matching reflections found</strong>
-          <p>Try searching for a different keyword or resetting your mood filter.</p>
-          <button type="button" class="empty-state-cta" id="clear-journal-filters">Clear filters</button>
+          <strong>${t('journal.emptySearchTitle')}</strong>
+          <p>${t('journal.emptySearchSub')}</p>
+          <button type="button" class="empty-state-cta" id="clear-journal-filters">${t('journal.clearFilters')}</button>
         </div>
       `;
       $('#clear-journal-filters')?.addEventListener('click', () => {
@@ -2181,9 +2229,9 @@ function renderJournalTimeline() {
     host.innerHTML = `
       <div class="journal-empty-state">
         <div class="empty-state-icon" aria-hidden="true">✍</div>
-        <strong>Your reflections will find a home here</strong>
-        <p>Take two quiet minutes to capture a win, a thought, or how today felt. They’ll collect here as your story unfolds.</p>
-        <button type="button" class="empty-state-cta" id="start-first-journal-entry">Write today’s reflection <span>→</span></button>
+        <strong>${t('journal.emptyHomeTitle')}</strong>
+        <p>${t('journal.emptyHomeSub')}</p>
+        <button type="button" class="empty-state-cta" id="start-first-journal-entry">${t('journal.writeTodayReflection')} <span>→</span></button>
       </div>
     `;
     $('#start-first-journal-entry')?.addEventListener('click', () => {
@@ -2195,9 +2243,10 @@ function renderJournalTimeline() {
 
   // Group by Month & Year
   const groups = new Map();
+  const loc = isViLang() ? 'vi-VN' : 'en-US';
   list.forEach((entry) => {
     const d = new Date(`${entry.date}T12:00:00`);
-    const groupKey = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const groupKey = d.toLocaleDateString(loc, { month: 'long', year: 'numeric' });
     if (!groups.has(groupKey)) groups.set(groupKey, []);
     groups.get(groupKey).push(entry);
   });
@@ -2208,13 +2257,13 @@ function renderJournalTimeline() {
   groups.forEach((entriesInGroup, groupTitle) => {
     html += `
       <div class="timeline-month-group">
-        <div class="timeline-month-label">${safeText(groupTitle)} · ${entriesInGroup.length} reflection${entriesInGroup.length === 1 ? '' : 's'}</div>
+        <div class="timeline-month-label">${safeText(groupTitle)} · ${t('journal.reflectionsCount', { count: entriesInGroup.length })}</div>
         <div class="timeline-month-cards">
           ${entriesInGroup.map((entry) => {
             const dateObj = new Date(`${entry.date}T12:00:00`);
-            const dayNum = dateObj.toLocaleDateString('en-US', { day: '2-digit' });
-            const monthShort = dateObj.toLocaleDateString('en-US', { month: 'short' });
-            const weekday = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+            const dayNum = dateObj.toLocaleDateString(loc, { day: '2-digit' });
+            const monthShort = dateObj.toLocaleDateString(loc, { month: 'short' });
+            const weekday = dateObj.toLocaleDateString(loc, { weekday: 'short' });
             const isToday = entry.date === dayKey;
             const words = (entry.note || '').trim().split(/\s+/).filter(Boolean).length;
             const readTime = Math.max(1, Math.ceil(words / 180));
@@ -2226,21 +2275,21 @@ function renderJournalTimeline() {
                   <span class="entry-card-day">${dayNum}</span>
                   <span class="entry-card-month">${monthShort}</span>
                   <span class="entry-card-weekday">${weekday}</span>
-                  ${isToday ? '<span class="entry-card-today-pill">TODAY</span>' : ''}
+                  ${isToday ? `<span class="entry-card-today-pill">${t('journal.todayPill')}</span>` : ''}
                 </div>
                 <div class="entry-card-right">
                   <div class="entry-card-head">
                     <div class="entry-card-pills">
-                      ${entry.mood ? `<span class="entry-card-mood" data-mood="${safeText(entry.mood)}"><span aria-hidden="true">${emoji}</span> ${safeText(entry.mood)}</span>` : ''}
-                      <span class="entry-card-reading">${words} word${words === 1 ? '' : 's'} · ${readTime} min read</span>
+                      ${entry.mood ? `<span class="entry-card-mood" data-mood="${safeText(entry.mood)}"><span aria-hidden="true">${emoji}</span> ${safeText(t(`journal.mood.${entry.mood.toLowerCase()}`))}</span>` : ''}
+                      <span class="entry-card-reading">${t('journal.wordsCount', { count: words })} · ${t('journal.minRead', { readTime })}</span>
                     </div>
                     <div class="entry-card-actions">
-                      <button type="button" class="card-action-btn" data-edit-entry="${safeText(entry.date)}" title="Edit reflection" aria-label="Edit reflection">✎</button>
-                      <button type="button" class="card-action-btn" data-copy-entry="${safeText(entry.date)}" title="Copy reflection" aria-label="Copy reflection">📋</button>
-                      <button type="button" class="card-action-btn is-delete" data-delete-entry="${safeText(entry.date)}" title="Delete reflection" aria-label="Delete reflection">🗑</button>
+                      <button type="button" class="card-action-btn" data-edit-entry="${safeText(entry.date)}" title="${t('journal.editReflection')}" aria-label="${t('journal.editReflection')}">✎</button>
+                      <button type="button" class="card-action-btn" data-copy-entry="${safeText(entry.date)}" title="${t('journal.copyReflection')}" aria-label="${t('journal.copyReflection')}">📋</button>
+                      <button type="button" class="card-action-btn is-delete" data-delete-entry="${safeText(entry.date)}" title="${t('journal.deleteReflection')}" aria-label="${t('journal.deleteReflection')}">🗑</button>
                     </div>
                   </div>
-                  <p class="entry-card-note">${safeText(entry.note || 'A quiet moment captured.')}</p>
+                  <p class="entry-card-note">${safeText(entry.note || t('journal.defaultNotePlaceholder'))}</p>
                 </div>
               </article>
             `;
@@ -2268,11 +2317,11 @@ function renderJournal() {
   // Prompt assistant card
   const prompt = JOURNAL_PROMPTS[journalPromptIndex % JOURNAL_PROMPTS.length];
   const catEl = $('#prompt-category');
-  if (catEl) catEl.textContent = prompt.category;
+  if (catEl) catEl.textContent = isViLang() ? prompt.categoryVi : prompt.category;
   const qEl = $('#prompt-question');
-  if (qEl) qEl.textContent = prompt.question;
+  if (qEl) qEl.textContent = isViLang() ? prompt.questionVi : prompt.question;
   const hintEl = $('#prompt-hint');
-  if (hintEl) hintEl.textContent = prompt.hint;
+  if (hintEl) hintEl.textContent = isViLang() ? prompt.hintVi : prompt.hint;
 
   // Compose mode (today vs past date)
   const isPastEdit = Boolean(journalEditingDate && journalEditingDate !== dayKey);
@@ -2288,31 +2337,32 @@ function renderJournal() {
   const dateIcon = $('#compose-date-icon');
   const statusBadge = $('#compose-status-badge');
   const cancelBtn = $('#compose-cancel-btn');
+  const loc = isViLang() ? 'vi-VN' : 'en-US';
 
   if (isPastEdit) {
     const pastObj = new Date(`${journalEditingDate}T12:00:00`);
-    if (dateHeading) dateHeading.textContent = pastObj.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-    if (dateSub) dateSub.textContent = 'Editing past reflection';
+    if (dateHeading) dateHeading.textContent = pastObj.toLocaleDateString(loc, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    if (dateSub) dateSub.textContent = t('journal.editingPastSub');
     if (dateIcon) dateIcon.textContent = '✎';
     if (statusBadge) {
-      statusBadge.textContent = 'Editing reflection';
+      statusBadge.textContent = t('journal.editingPastBadge');
       statusBadge.className = 'compose-status-badge is-editing-past';
     }
     if (cancelBtn) cancelBtn.hidden = false;
   } else {
-    if (dateHeading) dateHeading.textContent = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-    if (dateSub) dateSub.textContent = 'Daily reflection';
+    if (dateHeading) dateHeading.textContent = today.toLocaleDateString(loc, { weekday: 'long', month: 'long', day: 'numeric' });
+    if (dateSub) dateSub.textContent = t('journal.dailyReflectionSub');
     const hour = new Date().getHours();
     if (dateIcon) dateIcon.textContent = hour >= 18 || hour < 5 ? '☾' : hour < 12 ? '☀' : '☼';
     if (statusBadge) {
       if (targetEntry) {
-        statusBadge.textContent = 'Saved for today';
+        statusBadge.textContent = t('journal.statusSaved');
         statusBadge.className = 'compose-status-badge is-saved';
       } else if (draft?.note || draft?.mood) {
-        statusBadge.textContent = 'Draft in progress';
+        statusBadge.textContent = t('journal.statusDraft');
         statusBadge.className = 'compose-status-badge';
       } else {
-        statusBadge.textContent = 'Ready to write';
+        statusBadge.textContent = t('journal.statusReady');
         statusBadge.className = 'compose-status-badge';
       }
     }
@@ -2342,7 +2392,7 @@ function showPage(pageName) {
   const page = validPages.includes(cleanPage) ? cleanPage : 'overview';
   document.querySelectorAll('.page-view').forEach((view) => view.classList.toggle('active', view.dataset.view === page));
   document.querySelectorAll('.nav-item[data-page]').forEach((link) => link.classList.toggle('active', link.dataset.page === page));
-  const labels = { overview: 'Overview', habits: 'My habits', insights: 'Insights', journal: 'Journal', settings: 'Settings' };
+  const labels = { overview: t('nav.overview'), habits: t('nav.habits'), insights: t('nav.insights'), journal: t('nav.journal'), settings: t('nav.settings') };
   $('#page-breadcrumb').textContent = labels[page];
   document.title = `${labels[page]} · Habitual`;
 
@@ -3045,7 +3095,7 @@ $('#save-entry')?.addEventListener('click', () => {
   journalEditingDate = null;
   render();
   showPage('journal');
-  showToast(targetDate === dayKey ? 'Your reflection is saved for today.' : 'Past reflection updated.');
+  showToast(targetDate === dayKey ? t('toast.entrySaved') : t('toast.reflectionLoaded'));
 });
 
 // Search input
@@ -3072,7 +3122,7 @@ $('#journal-entries')?.addEventListener('click', (event) => {
     renderJournal();
     $('#journal-note')?.focus();
     $('#journal-compose-card')?.scrollIntoView({ behavior: 'smooth' });
-    showToast('Loaded reflection into editor.');
+    showToast(t('toast.reflectionLoaded'));
     return;
   }
 
@@ -3083,12 +3133,12 @@ $('#journal-entries')?.addEventListener('click', (event) => {
     if (entry?.note) {
       if (navigator.clipboard) {
         navigator.clipboard.writeText(entry.note).then(() => {
-          showToast('Reflection copied to clipboard.');
+          showToast(t('toast.reflectionCopied'));
         }).catch(() => {
-          showToast('Failed to copy text.');
+          showToast(t('toast.copyFailed'));
         });
       } else {
-        showToast('Clipboard not accessible.');
+        showToast(t('toast.clipboardInaccessible'));
       }
     }
     return;
@@ -3097,18 +3147,29 @@ $('#journal-entries')?.addEventListener('click', (event) => {
   const deleteBtn = event.target.closest('[data-delete-entry]');
   if (deleteBtn) {
     const dateKeyVal = deleteBtn.dataset.deleteEntry;
-    if (window.confirm('Delete this reflection? This cannot be undone.')) {
+    if (window.confirm(t('journal.deleteConfirm'))) {
       state.entries = state.entries.filter((e) => e.date !== dateKeyVal);
       if (journalEditingDate === dateKeyVal) journalEditingDate = null;
       persist();
       render();
-      showToast('Reflection deleted.');
+      showToast(t('toast.reflectionDeleted'));
     }
     return;
   }
 });
 
+function updateTopDates() {
+  const loc = isViLang() ? 'vi-VN' : 'en-US';
+  const formatter = new Intl.DateTimeFormat(loc, { weekday: 'long', month: 'long', day: 'numeric' });
+  const prettyDate = formatter.format(today);
+  const todayLabel = $('#today-label');
+  if (todayLabel) todayLabel.textContent = prettyDate.toUpperCase();
+  const topDate = $('#top-date');
+  if (topDate) topDate.textContent = prettyDate;
+}
+
 function render() {
+  updateTopDates();
   renderHabits();
   renderProgress();
   renderManagement();
@@ -3119,13 +3180,10 @@ function render() {
   persist();
 }
 
-const formatter = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-const prettyDate = formatter.format(today);
-$('#today-label').textContent = prettyDate.toUpperCase();
-$('#top-date').textContent = prettyDate;
-$('#date-button').addEventListener('click', () => showToast('You’re viewing today’s habits. One day at a time.'));
-$('#upgrade-button').addEventListener('click', () => showToast('More room to grow — Pro is coming soon.'));
-$('.icon-button').addEventListener('click', () => showToast('You’re all caught up. Keep your momentum going!'));
+updateTopDates();
+$('#date-button').addEventListener('click', () => showToast(t('toast.viewingToday')));
+$('#upgrade-button').addEventListener('click', () => showToast(t('toast.proComingSoon')));
+$('.icon-button').addEventListener('click', () => showToast(t('toast.allCaughtUp')));
 
 // Sidebar collapse & expand handlers
 const appShellEl = document.querySelector('.app-shell') || document.body;
@@ -3137,14 +3195,14 @@ function setSidebarCollapsed(collapsed, notify = false) {
     appShellEl.classList.add('sidebar-collapsed');
     try { localStorage.setItem('habitual_sidebar_collapsed', 'true'); } catch (e) {}
     sidebarToggleBtn?.setAttribute('aria-expanded', 'false');
-    sidebarToggleBtn?.setAttribute('title', 'Mở thanh điều hướng (Ctrl+B)');
-    if (notify) showToast('Đã đóng thanh điều hướng');
+    sidebarToggleBtn?.setAttribute('title', t('nav.toggleSidebar'));
+    if (notify) showToast(t('toast.sidebarClosed'));
   } else {
     appShellEl.classList.remove('sidebar-collapsed');
     try { localStorage.setItem('habitual_sidebar_collapsed', 'false'); } catch (e) {}
     sidebarToggleBtn?.setAttribute('aria-expanded', 'true');
-    sidebarToggleBtn?.setAttribute('title', 'Đóng thanh điều hướng (Ctrl+B)');
-    if (notify) showToast('Đã mở thanh điều hướng');
+    sidebarToggleBtn?.setAttribute('title', t('nav.closeSidebar'));
+    if (notify) showToast(t('toast.sidebarOpened'));
   }
 }
 
@@ -3185,7 +3243,7 @@ dismissUpgradeCardBtn?.addEventListener('click', (event) => {
       } else {
         upgradeCardEl.style.display = 'none';
       }
-      showToast('Đã tắt khung Pro plan. Có thể bật lại trong Cài đặt > Hiển thị.');
+      showToast(t('toast.proCardDismissed'));
     }, 250);
   }
 });
@@ -3202,7 +3260,7 @@ habitList.addEventListener('click', (event) => {
     const current = state.checks[dayKey]?.[id];
     if (current === 'skipped') {
       updateOccurrence(id, 'pending');
-      showToast('Rest day removed.');
+      showToast(t('toast.restDayRemoved'));
     } else {
       openAutopsyDialog(id, dayKey);
     }
@@ -3212,7 +3270,7 @@ habitList.addEventListener('click', (event) => {
   if (microButton) {
     const id = microButton.dataset.microHabit;
     updateOccurrence(id, 'micro');
-    showToast('⚡ 2-minute micro habit completed! Streak preserved.');
+    showToast(t('toast.microDone'));
     return;
   }
   const button = event.target.closest('[data-habit]');
@@ -3221,7 +3279,7 @@ habitList.addEventListener('click', (event) => {
   const currentStatus = state.checks[dayKey]?.[id];
   const wasDone = ['completed', 'micro', 'repaired'].includes(currentStatus);
   updateOccurrence(id, wasDone ? 'pending' : 'completed');
-  showToast(wasDone ? 'Check-in removed. You can pick it up again tomorrow.' : 'A small win, checked off. Nice work!');
+  showToast(wasDone ? t('toast.checkinRemoved') : t('toast.checkinDone'));
 });
 
 const autopsyDialog = $('#autopsy-dialog');
@@ -3247,25 +3305,25 @@ function openAutopsyDialog(habitId, date = dayKey) {
       <span class="target-icon" style="background:${categoryColors[category] || '#f2f1eb'};border-radius:8px;padding:4px">${categoryIcons[category] || '✨'}</span>
       <div class="target-info">
         <strong>${safeText(habit.name)}</strong>
-        <small>${currentStreak(habit.id)} day streak · ${safeText(habit.goal || 'Daily')}</small>
+        <small>${currentStreak(habit.id)} ${t('overview.days')} ${t('habits.bestStreak')} · ${safeText(habit.goal || t('schedule.everyDay'))}</small>
       </div>
     `;
   }
 
   const elasticEl = $('#autopsy-elastic-container');
   if (elasticEl) {
-    const microDesc = habit.microGoal || `2 min of ${habit.name.toLowerCase()}`;
+    const microDesc = habit.microGoal || `${t('dialog.microGoalPlaceholder')}`;
     elasticEl.innerHTML = `
       <div class="autopsy-elastic-nudge">
         <div class="elastic-nudge-main">
           <span class="elastic-icon">⚡</span>
           <div class="elastic-nudge-texts">
-            <strong>Short on time or feeling low energy?</strong>
-            <p>Keep your momentum with your 2-minute version: <em>“${safeText(microDesc)}”</em></p>
+            <strong>${t('autopsy.shortOnTime')}</strong>
+            <p>${t('autopsy.shortOnTimeSub', { desc: microDesc })}</p>
           </div>
         </div>
         <button type="button" class="elastic-micro-cta-btn" data-autopsy-micro="${safeText(habit.id)}">
-          Do Micro Habit ⚡
+          ${t('autopsy.doMicro')}
         </button>
       </div>
     `;
@@ -3273,15 +3331,19 @@ function openAutopsyDialog(habitId, date = dayKey) {
 
   const gridEl = $('#autopsy-reasons-grid');
   if (gridEl) {
-    gridEl.innerHTML = Object.values(AUTOPSY_REASONS).map((reason) => `
-      <button type="button" class="autopsy-reason-card ${selectedAutopsyReason === reason.id ? 'is-selected' : ''}" data-autopsy-reason="${safeText(reason.id)}">
-        <span class="reason-emoji" aria-hidden="true">${reason.icon}</span>
-        <div class="reason-texts">
-          <strong>${safeText(reason.label)}</strong>
-          <small>${safeText(reason.detail)}</small>
-        </div>
-      </button>
-    `).join('');
+    gridEl.innerHTML = Object.values(AUTOPSY_REASONS).map((reason) => {
+      const reasonLabel = t(`autopsy.reason.${reason.id}`) || reason.label;
+      const reasonDetail = t(`autopsy.reason.${reason.id}Detail`) || reason.detail;
+      return `
+        <button type="button" class="autopsy-reason-card ${selectedAutopsyReason === reason.id ? 'is-selected' : ''}" data-autopsy-reason="${safeText(reason.id)}">
+          <span class="reason-emoji" aria-hidden="true">${reason.icon}</span>
+          <div class="reason-texts">
+            <strong>${safeText(reasonLabel)}</strong>
+            <small>${safeText(reasonDetail)}</small>
+          </div>
+        </button>
+      `;
+    }).join('');
   }
 
   const noteInput = $('#autopsy-note');
@@ -3298,7 +3360,7 @@ autopsyDialog?.addEventListener('click', (event) => {
     const id = microBtn.dataset.autopsyMicro;
     updateOccurrence(id, 'micro', autopsyTargetDate);
     autopsyDialog.close();
-    showToast('⚡ Micro-habit completed! Streak preserved.');
+    showToast(t('toast.microDone'));
   }
 });
 
@@ -3314,7 +3376,7 @@ $('#autopsy-reasons-grid')?.addEventListener('click', (event) => {
 $('#autopsy-quick-skip-btn')?.addEventListener('click', () => {
   if (autopsyTargetHabitId) {
     updateOccurrence(autopsyTargetHabitId, 'skipped', autopsyTargetDate);
-    showToast('Rest day saved. It will not break your streak.');
+    showToast(t('toast.restDaySaved'));
   }
   autopsyDialog.close();
 });
@@ -3325,7 +3387,8 @@ $('#autopsy-save-btn')?.addEventListener('click', () => {
     const note = $('#autopsy-note')?.value.trim() || '';
     updateOccurrence(autopsyTargetHabitId, 'skipped', autopsyTargetDate, reason, note);
     const reasonInfo = getReasonInfo(reason);
-    showToast(`Rest day noted: ${reasonInfo.label}. Protecting your streak.`);
+    const reasonLabel = t(`autopsy.reason.${reason}`) || reasonInfo.label;
+    showToast(t('toast.restDayNoted', { reason: reasonLabel }));
   }
   autopsyDialog.close();
 });
@@ -3341,10 +3404,10 @@ $('#autopsy-insights-card')?.addEventListener('click', (event) => {
   if (action === 'reminder') {
     showPage('settings');
     document.querySelector('[data-settings-tab="reminders"]')?.click();
-    showToast(`Configure reminders for "${habit.name}" here.`);
+    showToast(t('toast.remindersForHabit', { name: habit.name }));
   } else if (action === 'micro_habit') {
     openHabitDialog(habit);
-    showToast(`Try reducing the daily goal for "${habit.name}" to lower resistance.`);
+    showToast(t('toast.reduceGoalSuggestion', { name: habit.name }));
   } else if (action === 'schedule') {
     const dayToToggle = Number(btn.dataset.day);
     if (Number.isInteger(dayToToggle) && habit.schedule.includes(dayToToggle)) {
@@ -3352,7 +3415,7 @@ $('#autopsy-insights-card')?.addEventListener('click', (event) => {
       habit.recurrence = { type: 'weekly', weekdays: [...habit.schedule] };
       persist();
       render();
-      showToast(`Updated "${habit.name}" schedule to rest on that day.`);
+      showToast(t('toast.scheduleUpdated', { name: habit.name }));
     }
   }
 });
@@ -3376,9 +3439,22 @@ function instantiateRoutineItems(items) {
 function renderRoutineTemplates() {
   const grid = $('#routine-template-grid');
   if (!grid) return;
-  grid.innerHTML = routineTemplates.map((template) => `<button type="button" class="routine-template-card${selectedRoutineTemplate === template.id ? ' selected' : ''}" data-routine-template="${template.id}" aria-pressed="${selectedRoutineTemplate === template.id}"><span class="routine-template-icon" aria-hidden="true">${template.icon}</span><strong>${safeText(template.title)}</strong><span class="routine-template-description">${safeText(template.description)}</span><span class="routine-template-preview">${template.habits.map((habit) => `<i>${categoryIcons[habit.category]} ${safeText(habit.name)}</i>`).join('')}</span></button>`).join('');
+  grid.innerHTML = routineTemplates.map((template) => {
+    const title = t(`template.${template.id}`) || template.title;
+    const desc = t(`template.${template.id}Desc`) || template.description;
+    return `
+      <button type="button" class="routine-template-card${selectedRoutineTemplate === template.id ? ' selected' : ''}" data-routine-template="${template.id}" aria-pressed="${selectedRoutineTemplate === template.id}">
+        <span class="routine-template-icon" aria-hidden="true">${template.icon}</span>
+        <strong>${safeText(title)}</strong>
+        <span class="routine-template-description">${safeText(desc)}</span>
+        <span class="routine-template-preview">${template.habits.map((habit) => `<i>${categoryIcons[habit.category]} ${safeText(habit.name)}</i>`).join('')}</span>
+      </button>
+    `;
+  }).join('');
   const selected = routineTemplates.find((template) => template.id === selectedRoutineTemplate);
-  $('#routine-template-count').textContent = selected ? `${selected.habits.length} habits · You can edit them any time.` : 'Choose a routine to preview its habits.';
+  $('#routine-template-count').textContent = selected
+    ? t('dialog.routineHabitsCount', { count: selected.habits.length })
+    : t('dialog.chooseRoutinePrompt');
   $('#apply-routine-template').disabled = !selected;
 }
 
@@ -3401,14 +3477,15 @@ $('#apply-routine-template').addEventListener('click', () => {
   routineTemplateDialog.close();
   render();
   showPage('habits');
-  showToast(`${template.title} added with ${template.habits.length} editable habits.`);
+  const tTitle = t(`template.${template.id}`) || template.title;
+  showToast(t('toast.templateAdded', { title: tTitle, count: template.habits.length }));
 });
 
 function openRoutineStackDialog(routine = null) {
   $('#routine-stack-form').reset();
   $('#routine-stack-id').value = routine?.id || '';
-  $('#routine-stack-dialog-title').textContent = routine ? 'Edit saved routine' : 'Save a routine';
-  $('#save-routine-stack').innerHTML = `${routine ? 'Save changes' : 'Save routine'} <span>→</span>`;
+  $('#routine-stack-dialog-title').textContent = routine ? t('dialog.editRoutineStack') : t('dialog.saveRoutineStack');
+  $('#save-routine-stack').innerHTML = `${routine ? t('dialog.saveChanges') : t('dialog.saveRoutineBtn')} <span>→</span>`;
   $('#routine-stack-name').value = routine?.name || '';
   $('#routine-stack-description').value = routine?.description || '';
   if ($('#routine-stack-sequential')) {
@@ -3416,7 +3493,7 @@ function openRoutineStackDialog(routine = null) {
   }
   $('#routine-stack-habits-field').hidden = Boolean(routine);
   $('#routine-stack-edit-note').hidden = !routine;
-  $('#routine-stack-habit-options').innerHTML = state.habits.length ? state.habits.map((habit) => `<label><input type="checkbox" name="routine-habit" value="${safeText(habit.id)}"><span>${safeText(habit.name)} <small>· ${safeText(habit.category)} · ${safeText(habit.goal)}</small></span></label>`).join('') : '<p>Create at least one habit before saving a routine.</p>';
+  $('#routine-stack-habit-options').innerHTML = state.habits.length ? state.habits.map((habit) => `<label><input type="checkbox" name="routine-habit" value="${safeText(habit.id)}"><span>${safeText(habit.name)} <small>· ${safeText(habit.category)} · ${safeText(habit.goal)}</small></span></label>`).join('') : `<p>${t('habits.noHabitsForRoutine')}</p>`;
   routineStackDialog.showModal();
   $('#routine-stack-name').focus();
 }
@@ -3431,7 +3508,7 @@ $('#routine-stack-form').addEventListener('submit', (event) => {
   const existing = state.routines.find((routine) => routine.id === id);
   const selectedHabits = [...document.querySelectorAll('input[name="routine-habit"]:checked')].map((input) => state.habits.find((habit) => habit.id === input.value)).filter(Boolean);
   if (!existing && !selectedHabits.length) {
-    showToast('Choose at least one habit to save this routine.');
+    showToast(t('toast.chooseAtLeastOneHabit'));
     return;
   }
   const updatedAt = new Date().toISOString();
@@ -3444,7 +3521,7 @@ $('#routine-stack-form').addEventListener('submit', (event) => {
   }
   routineStackDialog.close();
   render();
-  showToast(existing ? 'Routine details updated.' : 'Your routine is saved and ready to reuse.');
+  showToast(existing ? t('toast.routineStackUpdated') : t('toast.routineStackSaved'));
 });
 
 $('#routine-stack-list').addEventListener('click', (event) => {
@@ -3453,7 +3530,7 @@ $('#routine-stack-list').addEventListener('click', (event) => {
     state.settings.activeChainRoutineId = activateButton.dataset.activateChain;
     persist();
     render();
-    showToast('Active sequential chain updated on Overview.');
+    showToast(t('toast.activeChainUpdated'));
     return;
   }
   const applyButton = event.target.closest('[data-apply-routine]');
@@ -3464,16 +3541,16 @@ $('#routine-stack-list').addEventListener('click', (event) => {
     if (!routine) return;
     instantiateRoutineItems(routine.items);
     render();
-    showToast(`${routine.name} added with ${routine.items.length} editable habits.`);
+    showToast(t('toast.templateAdded', { title: routine.name, count: routine.items.length }));
   } else if (editButton) {
     const routine = state.routines.find((item) => item.id === editButton.dataset.editRoutine);
     if (routine) openRoutineStackDialog(routine);
   } else if (removeButton) {
     const routine = state.routines.find((item) => item.id === removeButton.dataset.removeRoutine);
-    if (!routine || !window.confirm(`Delete the saved “${routine.name}” routine? Habits already created from it will stay.`)) return;
+    if (!routine || !window.confirm(t('dialog.deleteRoutineConfirm', { name: routine.name }))) return;
     state.routines = state.routines.filter((item) => item.id !== routine.id);
     render();
-    showToast('Saved routine deleted. Its habits were kept.');
+    showToast(t('toast.routineDeleted'));
   }
 });
 
@@ -3491,8 +3568,8 @@ $('#active-chain-container')?.addEventListener('click', (event) => {
 function openHabitDialog(habit = null) {
   $('#habit-form').reset();
   $('#habit-id').value = habit?.id || '';
-  $('#habit-dialog-title').textContent = habit ? 'Edit your habit' : 'Create a habit';
-  $('#submit-habit').innerHTML = `${habit ? 'Save changes' : 'Create habit'} <span>→</span>`;
+  $('#habit-dialog-title').textContent = habit ? t('dialog.editHabit') : t('dialog.createHabit');
+  $('#submit-habit').innerHTML = `${habit ? t('dialog.saveChanges') : t('dialog.createHabitBtn')} <span>→</span>`;
   $('#habit-name').value = habit?.name || '';
   $('#habit-category').value = habit?.category || 'wellness';
   $('#habit-goal').value = habit?.goal || '';
@@ -3500,7 +3577,7 @@ function openHabitDialog(habit = null) {
   const afterSelect = $('#habit-after-habit');
   if (afterSelect) {
     const otherHabits = state.habits.filter((h) => !habit || h.id !== habit.id);
-    afterSelect.innerHTML = '<option value="">None (Independent)</option>' + otherHabits.map((h) => `<option value="${safeText(h.id)}">${safeText(h.emoji || '✨')} ${safeText(h.name)}</option>`).join('');
+    afterSelect.innerHTML = `<option value="">${t('dialog.stackNone')}</option>` + otherHabits.map((h) => `<option value="${safeText(h.id)}">${safeText(h.emoji || '✨')} ${safeText(h.name)}</option>`).join('');
     afterSelect.value = habit?.afterHabitId || '';
   }
   $('#habit-deadline').value = habit?.deadline || '';
@@ -3543,7 +3620,7 @@ $('#habit-form').addEventListener('submit', (event) => {
   const mode = $('#recurrence-type').value;
   const selectedDays = [...document.querySelectorAll('input[name="schedule"]:checked')].map((input) => Number(input.value));
   if (mode === 'weekly' && !selectedDays.length) {
-    showToast('Choose at least one day for your habit.');
+    showToast(t('toast.chooseAtLeastOneDay'));
     return;
   }
   const id = $('#habit-id').value;
@@ -3556,7 +3633,7 @@ $('#habit-form').addEventListener('submit', (event) => {
   const schedule = recurrence.type === 'weekly' ? selectedDays : recurrence.type === 'weekdays' ? [1,2,3,4,5] : [0,1,2,3,4,5,6];
   const reminderMode = $('#habit-reminder-mode').value;
   const reminder = reminderMode === 'inherit' ? undefined : reminderMode === 'disabled' ? { enabled: false, time: existing?.reminder?.time || deadline || '20:00', timezone: existing?.reminder?.timezone || state.settings.reminderPreferences.timezone, days: existing?.reminder?.days || [] } : { enabled: true, time: $('#habit-reminder-time').value || deadline || '20:00', timezone: $('#habit-reminder-timezone').value || state.settings.reminderPreferences.timezone, days: [...document.querySelectorAll('input[name="reminder-day"]:checked')].map((input) => Number(input.value)) };
-  if (reminder?.enabled && !validTimezone(reminder.timezone)) { showToast('Enter a valid time zone, such as Asia/Saigon.'); $('#habit-reminder-timezone').focus(); return; }
+  if (reminder?.enabled && !validTimezone(reminder.timezone)) { showToast(t('toast.validTimezone')); $('#habit-reminder-timezone').focus(); return; }
   if (existing) {
     Object.assign(existing, { name, category, goal: goal || 'Daily', microGoal, ...(afterHabitId ? { afterHabitId } : {}), schedule, recurrence, deadline, createdAt, startDate, emoji: categoryIcons[category], tint: categoryColors[category], ...(reminder ? { reminder } : {}) });
     if (!microGoal) delete existing.microGoal;
@@ -3567,7 +3644,7 @@ $('#habit-form').addEventListener('submit', (event) => {
   }
   dialog.close();
   render();
-  showToast(existing ? 'Your habit has been updated.' : 'Your new habit is ready when you are.');
+  showToast(existing ? t('toast.habitUpdated') : t('toast.habitReady'));
 });
 
 function updateRecurrenceForm() {
@@ -3575,7 +3652,11 @@ function updateRecurrenceForm() {
   $('#weekday-options').hidden = mode !== 'weekly';
   $('#recurrence-count-wrap').hidden = !['weekly_frequency','interval-day','interval-week','monthly_frequency'].includes(mode);
   $('#recurrence-day-wrap').hidden = mode !== 'monthly_day';
-  $('#recurrence-count-wrap').firstChild.textContent = mode === 'weekly_frequency' ? 'Times per week' : mode === 'monthly_frequency' ? 'Times per month' : 'Interval';
+  $('#recurrence-count-wrap').firstChild.textContent = mode === 'weekly_frequency'
+    ? t('dialog.timesPerWeek')
+    : mode === 'monthly_frequency'
+    ? t('dialog.timesPerMonth')
+    : t('dialog.recurrenceInterval');
   $('#recurrence-count').max = mode === 'weekly_frequency' ? '7' : mode === 'interval-day' || mode === 'interval-week' ? '365' : '31';
 }
 $('#recurrence-type').addEventListener('change', updateRecurrenceForm);
@@ -3584,7 +3665,7 @@ $('#habit-reminder-mode').addEventListener('change', (event) => { $('#habit-remi
 function openGoalDialog(goal = null) {
   $('#goal-form').reset();
   $('#goal-id').value = goal?.id || '';
-  $('#goal-dialog-title').textContent = goal ? 'Update your goal' : 'Create a goal';
+  $('#goal-dialog-title').textContent = goal ? t('dialog.editGoal') : t('dialog.createGoal');
   $('#goal-title').value = goal?.title || '';
   $('#goal-description').value = goal?.description || '';
   $('#goal-target').value = goal?.targetValue ?? '';
@@ -3593,7 +3674,7 @@ function openGoalDialog(goal = null) {
   $('#goal-start').value = goal?.startDate || dayKey;
   const defaultTarget = new Date(today.getFullYear(), today.getMonth() + 1, today.getDate());
   $('#goal-deadline').value = goal?.targetDate || dateKey(defaultTarget);
-  $('#goal-habit-options').innerHTML = state.habits.length ? state.habits.map((habit) => `<label><input type="checkbox" name="goal-habit" value="${safeText(habit.id)}" ${goal?.linkedHabitIds?.includes(habit.id) ? 'checked' : ''}><span>${safeText(habit.name)}</span></label>`).join('') : '<p>Create habits any time; goals can exist on their own.</p>';
+  $('#goal-habit-options').innerHTML = state.habits.length ? state.habits.map((habit) => `<label><input type="checkbox" name="goal-habit" value="${safeText(habit.id)}" ${goal?.linkedHabitIds?.includes(habit.id) ? 'checked' : ''}><span>${safeText(habit.name)}</span></label>`).join('') : `<p>${t('goals.noHabitsYet')}</p>`;
   $('#goal-dialog').showModal();
 }
 
@@ -3603,9 +3684,16 @@ $('#goals-list').addEventListener('click', (event) => {
   const edit = event.target.closest('[data-edit-goal]');
   if (edit) { const goal = state.goals.find((item) => item.id === edit.dataset.editGoal); if (goal) openGoalDialog(goal); }
   const remove = event.target.closest('[data-remove-goal]');
-  if (remove) { const goal = state.goals.find((item) => item.id === remove.dataset.removeGoal); if (goal && window.confirm(`Remove the goal “${goal.title}”?`)) { state.goals = state.goals.filter((item) => item.id !== goal.id); render(); showToast('Goal removed.'); } }
+  if (remove) {
+    const goal = state.goals.find((item) => item.id === remove.dataset.removeGoal);
+    if (goal && window.confirm(t('goals.deleteConfirm', { title: goal.title }))) {
+      state.goals = state.goals.filter((item) => item.id !== goal.id);
+      render();
+      showToast(t('toast.goalRemoved'));
+    }
+  }
 });
-  $('#goal-form').addEventListener('submit', (event) => {
+$('#goal-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const targetValue = Number($('#goal-target').value), currentValue = Number($('#goal-current').value);
   if (!Number.isFinite(targetValue) || targetValue < 0 || !Number.isFinite(currentValue) || currentValue < 0) return;
@@ -3618,7 +3706,9 @@ $('#goals-list').addEventListener('click', (event) => {
     linkedHabitIds: [...document.querySelectorAll('input[name="goal-habit"]:checked')].map((input) => input.value),
   };
   if (existing) Object.assign(existing, goal); else state.goals.push(goal);
-  $('#goal-dialog').close(); render(); showToast(existing ? 'Goal updated.' : 'Goal added to your workspace.');
+  $('#goal-dialog').close();
+  render();
+  showToast(existing ? t('toast.goalUpdated') : t('toast.goalAdded'));
 });
 
 dialog.addEventListener('click', (event) => {
@@ -3639,7 +3729,7 @@ $('#habit-debt-dialog')?.addEventListener('click', (event) => {
       persist();
       render();
       openDebtDialog();
-      showToast('🛡️ Streak Shield applied! Streak restored.');
+      showToast(t('toast.shieldApplied'));
     } else {
       showToast(res.error || 'Could not apply shield.');
     }
@@ -3654,12 +3744,38 @@ $('#habit-debt-dialog')?.addEventListener('click', (event) => {
       persist();
       render();
       openDebtDialog();
-      showToast('⚡ 2-min challenge completed! Streak redeemed.');
+      showToast(t('toast.debtRedeemed'));
     } else {
       showToast(res.error || 'Could not redeem habit debt.');
     }
     return;
   }
+});
+
+// Wire up language switcher button in Topbar and Settings
+const langSwitchBtn = $('#lang-switch-btn');
+if (langSwitchBtn) {
+  langSwitchBtn.addEventListener('click', () => {
+    const nextLang = HabitualI18n.getLanguage() === 'vi' ? 'en' : 'vi';
+    HabitualI18n.setLanguage(nextLang);
+    showToast(t('toast.langSwitched'));
+  });
+}
+
+document.querySelectorAll('input[name="app-language"]').forEach((radio) => {
+  radio.addEventListener('change', (e) => {
+    if (e.target.checked) {
+      HabitualI18n.setLanguage(e.target.value);
+      showToast(t('toast.langSwitched'));
+    }
+  });
+});
+
+window.addEventListener('habitual-language-change', () => {
+  updateTopDates();
+  render();
+  const activeView = document.querySelector('.page-view.active')?.dataset.view || 'overview';
+  showPage(activeView);
 });
 
 renderWorkspaceSelect();
