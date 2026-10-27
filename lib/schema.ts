@@ -45,6 +45,7 @@ export interface HabitDocument {
   category: HabitCategory;
   goal: string;
   microGoal?: string;
+  afterHabitId?: string;
   emoji: string;
   tint: string;
   deadline?: string;
@@ -64,6 +65,7 @@ export interface RoutineStackItem {
   category: HabitCategory;
   goal: string;
   microGoal?: string;
+  afterHabitId?: string;
   emoji: string;
   tint: string;
   deadline?: string;
@@ -79,6 +81,7 @@ export interface RoutineStackDocument {
   name: string;
   description: string;
   accent: string;
+  isSequential?: boolean;
   items: RoutineStackItem[];
   createdAt: Date;
   updatedAt: Date;
@@ -145,6 +148,7 @@ export interface WorkspaceSettingsDocument {
     autoApply?: boolean;
     lastEarnedDate?: string;
   };
+  activeChainRoutineId?: string;
   createdAt: Date;
   updatedAt: Date;
   version: number;
@@ -257,6 +261,7 @@ const schemas: CollectionSchema[] = [
           category: { enum: ["wellness", "mindfulness", "learning", "fitness", "lifestyle"] },
           goal: { bsonType: "string", maxLength: 120 },
           microGoal: { bsonType: "string", maxLength: 120 },
+          afterHabitId: { bsonType: "string", maxLength: 128 },
           emoji: { bsonType: "string", maxLength: 16 },
           tint: { bsonType: "string", pattern: "^#[0-9a-fA-F]{6}$" },
           deadline: { bsonType: "string", pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" },
@@ -294,6 +299,7 @@ const schemas: CollectionSchema[] = [
           name: { bsonType: "string", minLength: 1, maxLength: 60 },
           description: { bsonType: "string", maxLength: 240 },
           accent: { bsonType: "string", pattern: "^#[0-9a-fA-F]{6}$" },
+          isSequential: { bsonType: "bool" },
           items: {
             bsonType: "array", minItems: 1, maxItems: 30,
             items: {
@@ -303,6 +309,7 @@ const schemas: CollectionSchema[] = [
                 category: { enum: ["wellness", "mindfulness", "learning", "fitness", "lifestyle"] },
                 goal: { bsonType: "string", maxLength: 120 },
                 microGoal: { bsonType: "string", maxLength: 120 },
+                afterHabitId: { bsonType: "string", maxLength: 128 },
                 emoji: { bsonType: "string", maxLength: 16 },
                 tint: { bsonType: "string", pattern: "^#[0-9a-fA-F]{6}$" },
                 deadline: { bsonType: "string", pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" },
@@ -428,6 +435,7 @@ const schemas: CollectionSchema[] = [
               lastEarnedDate: dateString,
             },
           },
+          activeChainRoutineId: { bsonType: "string", maxLength: 128 },
           ...timestampFields,
         },
       },

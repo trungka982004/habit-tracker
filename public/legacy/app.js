@@ -4,12 +4,13 @@ import { validateBackup } from './backup.js';
 import { createWorkspaceRepository } from './workspace-repository.js';
 import { AUTOPSY_REASONS, getReasonInfo, analyzeAutopsy } from './autopsy.js';
 import { getStreakInsuranceSettings, getHabitDebts, applyInsuranceShield, redeemHabitDebt, calculateResilienceMetrics } from './elastic-insurance.js';
+import { analyzeHabitCorrelations, getSequentialRoutineChain, getActiveHabitChain } from './correlation.js';
 const initialHabits = [
   { id: 'water', name: 'Drink 8 glasses of water', category: 'wellness', goal: '8 glasses', microGoal: 'Drink 1 glass of water', emoji: '💧', tint: '#edf5f4', streak: 0 },
-  { id: 'meditate', name: 'Morning meditation', category: 'mindfulness', goal: '10 min', microGoal: 'Take 3 mindful breaths', emoji: '☀️', tint: '#fff4e6', streak: 0 },
-  { id: 'read', name: 'Read a few pages', category: 'learning', goal: '20 pages', microGoal: 'Read 1 single page', emoji: '📖', tint: '#f3edfa', streak: 0 },
-  { id: 'move', name: 'Move your body', category: 'fitness', goal: '30 min', microGoal: '1 min gentle stretch', emoji: '🌱', tint: '#edf3e8', streak: 0 },
-  { id: 'journal', name: 'Write in your journal', category: 'mindfulness', goal: '5 min', microGoal: 'Write 1 short sentence', emoji: '✍️', tint: '#f9edf0', streak: 0 }
+  { id: 'meditate', name: 'Morning meditation', category: 'mindfulness', goal: '10 min', microGoal: 'Take 3 mindful breaths', afterHabitId: 'water', emoji: '☀️', tint: '#fff4e6', streak: 0 },
+  { id: 'read', name: 'Read a few pages', category: 'learning', goal: '20 pages', microGoal: 'Read 1 single page', afterHabitId: 'meditate', emoji: '📖', tint: '#f3edfa', streak: 0 },
+  { id: 'move', name: 'Move your body', category: 'fitness', goal: '30 min', microGoal: '1 min gentle stretch', afterHabitId: 'read', emoji: '🌱', tint: '#edf3e8', streak: 0 },
+  { id: 'journal', name: 'Write in your journal', category: 'mindfulness', goal: '5 min', microGoal: 'Write 1 short sentence', afterHabitId: 'move', emoji: '✍️', tint: '#f9edf0', streak: 0 }
 ];
 const categoryIcons = { wellness: '💧', mindfulness: '☀️', learning: '📖', fitness: '🌱', lifestyle: '✨' };
 const categoryColors = { wellness: '#edf5f4', mindfulness: '#fff4e6', learning: '#f3edfa', fitness: '#edf3e8', lifestyle: '#f6eff9' };
@@ -106,6 +107,8 @@ function normalizeState(value) {
     habit.recurrence = normalizeRecurrence(habit.recurrence, habit.schedule);
     if (!Array.isArray(habit.schedule)) habit.schedule = habit.recurrence.type === 'weekly' ? habit.recurrence.weekdays : habit.recurrence.type === 'weekdays' ? [1,2,3,4,5] : [0,1,2,3,4,5,6];
     habit.microGoal = typeof habit.microGoal === 'string' && habit.microGoal.trim() ? habit.microGoal : (initialHabits.find((h) => h.id === habit.id)?.microGoal || `2 min of ${habit.name.toLowerCase()}`);
+    if (habit.afterHabitId && typeof habit.afterHabitId === 'string') habit.afterHabitId = habit.afterHabitId.trim();
+    else if (!habit.afterHabitId && initialHabits.find((h) => h.id === habit.id)?.afterHabitId) habit.afterHabitId = initialHabits.find((h) => h.id === habit.id).afterHabitId;
   });
   if (!result.checks || typeof result.checks !== 'object') result.checks = {};
   if (!result.checkUpdates || typeof result.checkUpdates !== 'object') result.checkUpdates = {};
@@ -114,6 +117,23 @@ function normalizeState(value) {
   if (!Array.isArray(result.entries)) result.entries = [];
   if (!Array.isArray(result.goals)) result.goals = [];
   if (!Array.isArray(result.routines)) result.routines = [];
+  if (result.routines.length === 0 && result.habits.length >= 3) {
+    result.routines.push({
+      id: 'routine-morning-flow',
+      name: 'Morning Habit Stacking Flow',
+      description: 'Sequential atomic habit chain to kickstart your day.',
+      accent: '#6366f1',
+      isSequential: true,
+      items: [
+        { name: result.habits[0].name, category: result.habits[0].category, goal: result.habits[0].goal, emoji: result.habits[0].emoji, tint: result.habits[0].tint, schedule: [0,1,2,3,4,5,6], recurrence: { type: 'daily' } },
+        { name: result.habits[1].name, category: result.habits[1].category, goal: result.habits[1].goal, emoji: result.habits[1].emoji, tint: result.habits[1].tint, afterHabitId: result.habits[0].id, schedule: [0,1,2,3,4,5,6], recurrence: { type: 'daily' } },
+        { name: result.habits[2].name, category: result.habits[2].category, goal: result.habits[2].goal, emoji: result.habits[2].emoji, tint: result.habits[2].tint, afterHabitId: result.habits[1].id, schedule: [0,1,2,3,4,5,6], recurrence: { type: 'daily' } }
+      ],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    });
+  }
+  result.routines.forEach((routine) => { if (routine.isSequential === undefined) routine.isSequential = true; });
   Object.values(result.checks).forEach((checks) => Object.entries(checks || {}).forEach(([id, status]) => {
     if (typeof status === 'boolean') checks[id] = status ? 'completed' : 'pending';
     if (!['pending', 'completed', 'skipped', 'missed', 'micro', 'repaired'].includes(checks[id])) delete checks[id];
@@ -123,6 +143,9 @@ function normalizeState(value) {
   if (!['overview', 'habits', 'insights', 'journal'].includes(result.settings.startPage)) result.settings.startPage = 'overview';
   result.settings.reminderPreferences = validateReminderPreferences(result.settings.reminderPreferences) || validateReminderPreferences({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
   result.settings.streakInsurance = getStreakInsuranceSettings(result);
+  if (!result.settings.activeChainRoutineId && result.routines.length > 0) {
+    result.settings.activeChainRoutineId = result.routines[0].id;
+  }
   return result;
 }
 if (!workspaceStore.workspaces.some((workspace) => workspace.id === workspaceStore.activeId)) {
@@ -688,6 +711,7 @@ $('#workspace-form').addEventListener('submit', (event) => {
 });
 
 function renderHabits() {
+  renderActiveChainFlow();
   renderShieldWidget();
   renderHabitDebtAlert();
   const scheduledToday = dueHabits(today);
@@ -720,6 +744,8 @@ function renderHabits() {
     const category = safeText(habit.category || 'lifestyle');
     const goal = safeText(habit.goal || 'Daily');
     const microGoal = habit.microGoal ? safeText(habit.microGoal) : '';
+    const afterHabit = habit.afterHabitId ? state.habits.find((h) => h.id === habit.afterHabitId) : null;
+    const afterCue = afterHabit ? `<span class="atomic-cue-tag" style="display:inline-flex;align-items:center;gap:3px;font-size:0.75rem;color:#4f46e5;background:rgba(99,102,241,0.1);padding:1px 6px;border-radius:6px;font-weight:600;" title="Atomic Habit Stack: perform right after ${safeText(afterHabit.name)}">🔗 After ${safeText(afterHabit.name)}</span>` : '';
     const deadline = habit.deadline ? ` · Due ${safeText(formatDeadline(habit.deadline))}` : '';
     const hasReminder = Boolean(resolveHabitReminder(habit, state.settings.reminderPreferences));
     const reasonEntry = state.checkReasons?.[dayKey]?.[habit.id];
@@ -729,7 +755,7 @@ function renderHabits() {
       <div class="habit-emoji" style="background:${categoryColors[category] || '#f2f1eb'}">${categoryIcons[category] || '✨'}</div>
       <div class="habit-info">
         <div class="habit-title">${safeText(habit.name)}${isMicro ? '<span class="resilience-badge-pill micro-pill">⚡ Micro</span>' : ''}${isRepaired ? '<span class="resilience-badge-pill repaired-pill">🔧 Repaired</span>' : ''}${reasonInfo ? `<button type="button" class="autopsy-badge-pill" data-open-autopsy="${safeText(habit.id)}" title="Rest day reason: ${safeText(reasonInfo.fullLabel)} · Click to edit">${reasonInfo.icon} ${safeText(reasonInfo.label)}</button>` : ''}</div>
-        <div class="habit-meta"><b>${goal}</b>${microGoal ? `<span class="micro-goal-tag" title="2-minute elastic fallback">⚡ ${microGoal}</span>` : ''} · ${category}${deadline}</div>
+        <div class="habit-meta"><b>${goal}</b>${microGoal ? `<span class="micro-goal-tag" title="2-minute elastic fallback">⚡ ${microGoal}</span>` : ''}${afterCue ? ` · ${afterCue}` : ''} · ${category}${deadline}</div>
       </div>
       <div class="habit-streak"><span>♨</span> ${currentStreak(habit.id)} day streak</div>
       <button class="check-button" data-habit="${safeText(habit.id)}" aria-label="${done ? 'Undo' : 'Complete'} ${safeText(habit.name)}" aria-pressed="${done || isMicro || isRepaired}">${done ? '✓' : isMicro ? '⚡' : isRepaired ? '🔧' : ''}</button>
@@ -1036,7 +1062,29 @@ function renderRoutineStacks() {
     list.innerHTML = '<div class="routine-stack-empty">No saved routines yet. Choose a few habits and save them as a reusable set.</div>';
     return;
   }
-  list.innerHTML = state.routines.map((routine) => `<article class="routine-stack-card"><span class="routine-stack-accent" style="background:${safeText(routine.accent)}"></span><div class="routine-stack-card-main"><strong>${safeText(routine.name)}</strong><span>${routine.items.length} habits${routine.description ? ` · ${safeText(routine.description)}` : ''}</span><small>${routine.items.map((item) => safeText(item.name)).join(' · ')}</small></div><button type="button" class="template-button routine-apply" data-apply-routine="${safeText(routine.id)}">Apply</button><button type="button" class="edit-habit" data-edit-routine="${safeText(routine.id)}" aria-label="Edit ${safeText(routine.name)}">✎</button><button type="button" class="remove-habit" data-remove-routine="${safeText(routine.id)}" aria-label="Delete ${safeText(routine.name)}">×</button></article>`).join('');
+  list.innerHTML = state.routines.map((routine) => {
+    const isSequential = routine.isSequential !== false;
+    const isActiveFlow = state.settings.activeChainRoutineId === routine.id;
+    const chainTag = isSequential ? '<span style="display:inline-block;margin-left:6px;font-size:0.7rem;background:rgba(99,102,241,0.12);color:#4f46e5;font-weight:700;border-radius:999px;padding:1px 6px;">🔗 Chain</span>' : '';
+    const flowButton = isSequential
+      ? (isActiveFlow
+          ? '<button type="button" class="template-button" style="background:#6366f1;color:#fff;border-color:#6366f1;cursor:default;" disabled title="Active habit stacking chain on Overview">Active Flow</button>'
+          : `<button type="button" class="template-button" data-activate-chain="${safeText(routine.id)}" title="Set as Today's Sequential Flow Chain">Set as Flow</button>`)
+      : '';
+
+    return `<article class="routine-stack-card">
+      <span class="routine-stack-accent" style="background:${safeText(routine.accent || '#829570')}"></span>
+      <div class="routine-stack-card-main">
+        <strong>${safeText(routine.name)}${chainTag}</strong>
+        <span>${routine.items.length} habits${routine.description ? ` · ${safeText(routine.description)}` : ''}</span>
+        <small>${routine.items.map((item) => safeText(item.name)).join(' · ')}</small>
+      </div>
+      ${flowButton}
+      <button type="button" class="template-button routine-apply" data-apply-routine="${safeText(routine.id)}">Apply</button>
+      <button type="button" class="edit-habit" data-edit-routine="${safeText(routine.id)}" aria-label="Edit ${safeText(routine.name)}">✎</button>
+      <button type="button" class="remove-habit" data-remove-routine="${safeText(routine.id)}" aria-label="Delete ${safeText(routine.name)}">×</button>
+    </article>`;
+  }).join('');
 }
 
 function renderInsights() {
@@ -1188,6 +1236,7 @@ function renderInsights() {
   renderHabitAnalytics(weekKeys[0]);
   renderAutopsyInsights();
   renderResilienceBreakdown();
+  renderCorrelationInsights();
 }
 
 function renderGoals() {
@@ -1483,6 +1532,213 @@ function renderResilienceBreakdown() {
         <span><i class="legend-dot dot-micro"></i> Micro (${metrics.microCount})</span>
         <span><i class="legend-dot dot-repaired"></i> Repaired (${metrics.repairedCount})</span>
       </div>
+    </div>
+  `;
+}
+
+function renderActiveChainFlow() {
+  const container = $('#active-chain-container');
+  if (!container) return;
+  const chain = getActiveHabitChain(state, dayKey);
+  if (!chain.hasChain || !chain.steps.length) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const stepsHtml = chain.steps.map((step) => {
+    const isDone = step.isDone;
+    const isCurrent = step.isCurrent;
+    const statusClass = isDone ? 'is-done' : isCurrent ? 'is-current' : 'is-waiting';
+    const tagClass = isDone ? 'tag-done' : isCurrent ? 'tag-next' : 'tag-waiting';
+    const tagText = isDone ? '✓ Done' : isCurrent ? 'Next Up' : 'Waiting';
+    const numDisplay = isDone ? '✓' : (step.stepIndex + 1);
+
+    return `
+      <div class="chain-step ${statusClass}" data-chain-habit="${safeText(step.habitId)}" title="${isDone ? 'Completed! Click to review' : isCurrent ? 'Next in flow! Click to complete' : 'Waiting on previous steps'}">
+        <div class="chain-step-top">
+          <span class="step-num-pill">${numDisplay}</span>
+          <span class="step-status-tag ${tagClass}">${tagText}</span>
+        </div>
+        <div class="chain-step-body">
+          <span class="chain-step-emoji">${step.emoji || '✨'}</span>
+          <span class="chain-step-name">${safeText(step.name)}</span>
+        </div>
+        <div class="chain-step-cue" title="${safeText(step.cueText)}">
+          ${safeText(step.cueText)}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const comboHtml = chain.isComplete ? `
+    <div class="chain-combo-banner">
+      <div class="chain-combo-text">
+        <span style="font-size:1.4rem;">🎉</span>
+        <div>
+          <strong>Sequential Chain Complete!</strong>
+          <div style="font-size:0.8rem;opacity:0.9;">You maintained flow state through all stacked habits (+100 Synergy XP)</div>
+        </div>
+      </div>
+      <span class="chain-combo-badge">Combo 100%</span>
+    </div>
+  ` : '';
+
+  container.innerHTML = `
+    <article class="active-chain-card">
+      <div class="chain-card-header">
+        <div class="chain-title-group">
+          <span class="chain-badge">🔗 Habit Stacking Chain</span>
+          <span class="chain-routine-name">${safeText(chain.routineName || 'Daily Flow')}</span>
+        </div>
+        <span class="chain-progress-pill">${chain.completedSteps} of ${chain.totalSteps} completed (${chain.completionPercent}%)</span>
+      </div>
+      <div class="chain-progress-rail">
+        <div class="chain-progress-bar" style="width: ${chain.completionPercent}%;"></div>
+      </div>
+      <div class="chain-steps-flow">
+        ${stepsHtml}
+      </div>
+      ${comboHtml}
+    </article>
+  `;
+}
+
+function renderCorrelationInsights() {
+  const container = $('#correlation-insights-card');
+  if (!container) return;
+
+  const analysis = analyzeHabitCorrelations(state, dayKey);
+
+  if (analysis.totalAnalyzedDays < 2) {
+    container.innerHTML = `
+      <div class="empty-habits" style="padding:1.5rem;text-align:center;">
+        <span style="font-size:2rem;display:block;margin-bottom:0.5rem;">📊</span>
+        <strong>Building your correlation profile…</strong>
+        <p>Check in for a couple more days to unlock Keystone Habit discovery and pairwise synergy correlations.</p>
+      </div>
+    `;
+    return;
+  }
+
+  // Keystone Habit Hero Card
+  let keystoneHtml = '';
+  if (analysis.keystoneHabit) {
+    const kh = analysis.keystoneHabit;
+    const liftSign = kh.liftPercentage >= 0 ? '+' : '';
+    keystoneHtml = `
+      <article class="keystone-hero-card">
+        <span class="keystone-badge-tag">👑 Keystone Habit Found</span>
+        <div class="keystone-content-grid">
+          <div class="keystone-avatar-box">
+            ${kh.emoji || '⭐'}
+          </div>
+          <div class="keystone-details">
+            <h3>${safeText(kh.name)}</h3>
+            <div class="keystone-metric-row">
+              <span class="keystone-lift-pill">⚡ ${liftSign}${kh.liftPercentage}% Success Lift</span>
+              <span style="font-size:0.82rem;font-weight:600;color:var(--text-secondary);">${kh.completedDays} / ${kh.totalScheduledDays} days completed</span>
+            </div>
+            <p class="keystone-explanation">
+              When you do <b>${safeText(kh.name)}</b>, your overall completion rate across all other habits is <b>${kh.liftRateWhenDone}%</b> (vs only <b>${kh.liftRateWhenMissed}%</b> on days you skip it). Prioritize this habit first to spark a positive domino effect!
+            </p>
+          </div>
+        </div>
+      </article>
+    `;
+  } else {
+    keystoneHtml = `
+      <div class="empty-habits" style="padding:1rem;">
+        <span>🌱</span>
+        <p>Keep checking in to reveal your top Keystone Habit.</p>
+      </div>
+    `;
+  }
+
+  // Pairwise Synergy Cards
+  let synergiesHtml = '';
+  if (analysis.topSynergies.length > 0) {
+    const cards = analysis.topSynergies.slice(0, 4).map((syn) => {
+      return `
+        <div class="synergy-card">
+          <div class="synergy-card-flow">
+            <div class="synergy-node"><span>${syn.habitA.emoji || '✨'}</span><span>${safeText(syn.habitA.name)}</span></div>
+            <span class="synergy-arrow">➔</span>
+            <div class="synergy-node"><span>${syn.habitB.emoji || '✨'}</span><span>${safeText(syn.habitB.name)}</span></div>
+          </div>
+          <span class="synergy-boost-badge">+${syn.synergyBoostPercent}% Probability Boost</span>
+          <p class="synergy-description">
+            Completing <b>${safeText(syn.habitA.name)}</b> increases your likelihood of completing <b>${safeText(syn.habitB.name)}</b> from ${syn.probWithoutA}% to <b>${syn.probGivenA}%</b>.
+          </p>
+        </div>
+      `;
+    }).join('');
+
+    synergiesHtml = `
+      <div>
+        <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:0.75rem;color:var(--text-primary);">🔗 Top Habit Synergies (Natural Habit Stacks)</h3>
+        <div class="synergy-cards-grid">
+          ${cards}
+        </div>
+      </div>
+    `;
+  }
+
+  // Mood Resilience Matrix
+  let moodHtml = '';
+  const mc = analysis.moodCorrelations;
+  if (mc.greatMoodDays > 0 || mc.goodMoodDays > 0 || mc.okayMoodDays > 0 || mc.lowMoodDays > 0) {
+    const bulletproofList = analysis.bulletproofHabits.length > 0
+      ? analysis.bulletproofHabits.map((h) => `<b>${h.emoji || '✨'} ${safeText(h.name)}</b> (${h.lowMoodRate}%)`).join(', ')
+      : 'None yet (elastic micro-habits help build this!)';
+
+    moodHtml = `
+      <article class="mood-correlation-card">
+        <div>
+          <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:0.25rem;color:var(--text-primary);">🧠 Mood Resilience & Energy Correlation</h3>
+          <p style="font-size:0.82rem;color:var(--text-secondary);margin:0;">How your habit execution shifts based on journal reflections.</p>
+        </div>
+        <div class="mood-rates-grid">
+          <div class="mood-rate-box">
+            <span class="mood-box-emoji">🤩</span>
+            <span class="mood-box-title">Great Mood</span>
+            <strong class="mood-box-val">${mc.rates.Great}%</strong>
+            <small style="color:var(--muted);">${mc.greatMoodDays} days</small>
+          </div>
+          <div class="mood-rate-box">
+            <span class="mood-box-emoji">😊</span>
+            <span class="mood-box-title">Good Mood</span>
+            <strong class="mood-box-val">${mc.rates.Good}%</strong>
+            <small style="color:var(--muted);">${mc.goodMoodDays} days</small>
+          </div>
+          <div class="mood-rate-box">
+            <span class="mood-box-emoji">😐</span>
+            <span class="mood-box-title">Okay Mood</span>
+            <strong class="mood-box-val">${mc.rates.Okay}%</strong>
+            <small style="color:var(--muted);">${mc.okayMoodDays} days</small>
+          </div>
+          <div class="mood-rate-box">
+            <span class="mood-box-emoji">🌧️</span>
+            <span class="mood-box-title">Low Energy</span>
+            <strong class="mood-box-val">${mc.rates.Low}%</strong>
+            <small style="color:var(--muted);">${mc.lowMoodDays} days</small>
+          </div>
+        </div>
+        <div class="bulletproof-habits-callout">
+          <span class="bulletproof-icon">🛡️</span>
+          <div class="bulletproof-text">
+            <h4>Bulletproof Habits on Low Energy Days</h4>
+            <p>${bulletproofList}</p>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  container.innerHTML = `
+    <div class="correlation-section">
+      ${keystoneHtml}
+      ${synergiesHtml}
+      ${moodHtml}
     </div>
   `;
 }
@@ -2936,6 +3192,9 @@ function openRoutineStackDialog(routine = null) {
   $('#save-routine-stack').innerHTML = `${routine ? 'Save changes' : 'Save routine'} <span>→</span>`;
   $('#routine-stack-name').value = routine?.name || '';
   $('#routine-stack-description').value = routine?.description || '';
+  if ($('#routine-stack-sequential')) {
+    $('#routine-stack-sequential').checked = routine?.isSequential !== false;
+  }
   $('#routine-stack-habits-field').hidden = Boolean(routine);
   $('#routine-stack-edit-note').hidden = !routine;
   $('#routine-stack-habit-options').innerHTML = state.habits.length ? state.habits.map((habit) => `<label><input type="checkbox" name="routine-habit" value="${safeText(habit.id)}"><span>${safeText(habit.name)} <small>· ${safeText(habit.category)} · ${safeText(habit.goal)}</small></span></label>`).join('') : '<p>Create at least one habit before saving a routine.</p>';
@@ -2957,11 +3216,12 @@ $('#routine-stack-form').addEventListener('submit', (event) => {
     return;
   }
   const updatedAt = new Date().toISOString();
+  const isSequential = $('#routine-stack-sequential') ? $('#routine-stack-sequential').checked : true;
   if (existing) {
-    Object.assign(existing, { name, description: $('#routine-stack-description').value.trim(), updatedAt });
+    Object.assign(existing, { name, description: $('#routine-stack-description').value.trim(), isSequential, updatedAt });
   } else {
-    const items = selectedHabits.map((habit) => ({ name: habit.name, category: habit.category, goal: habit.goal || 'Daily', emoji: habit.emoji || categoryIcons[habit.category], tint: habit.tint || categoryColors[habit.category], ...(habit.deadline ? { deadline: habit.deadline } : {}), schedule: [...habit.schedule], recurrence: structuredClone(habit.recurrence) }));
-    state.routines.push({ id: `routine-${crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`}`, name, description: $('#routine-stack-description').value.trim(), accent: '#829570', items, createdAt: updatedAt, updatedAt });
+    const items = selectedHabits.map((habit) => ({ name: habit.name, category: habit.category, goal: habit.goal || 'Daily', emoji: habit.emoji || categoryIcons[habit.category], tint: habit.tint || categoryColors[habit.category], ...(habit.afterHabitId ? { afterHabitId: habit.afterHabitId } : {}), ...(habit.deadline ? { deadline: habit.deadline } : {}), schedule: [...habit.schedule], recurrence: structuredClone(habit.recurrence) }));
+    state.routines.push({ id: `routine-${crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`}`, name, description: $('#routine-stack-description').value.trim(), accent: '#829570', items, isSequential, createdAt: updatedAt, updatedAt });
   }
   routineStackDialog.close();
   render();
@@ -2969,6 +3229,14 @@ $('#routine-stack-form').addEventListener('submit', (event) => {
 });
 
 $('#routine-stack-list').addEventListener('click', (event) => {
+  const activateButton = event.target.closest('[data-activate-chain]');
+  if (activateButton) {
+    state.settings.activeChainRoutineId = activateButton.dataset.activateChain;
+    persist();
+    render();
+    showToast('Active sequential chain updated on Overview.');
+    return;
+  }
   const applyButton = event.target.closest('[data-apply-routine]');
   const editButton = event.target.closest('[data-edit-routine]');
   const removeButton = event.target.closest('[data-remove-routine]');
@@ -2990,6 +3258,17 @@ $('#routine-stack-list').addEventListener('click', (event) => {
   }
 });
 
+$('#active-chain-container')?.addEventListener('click', (event) => {
+  const step = event.target.closest('[data-chain-habit]');
+  if (!step) return;
+  const habitId = step.dataset.chainHabit;
+  const checkBtn = document.querySelector(`button.check-button[data-habit="${habitId}"]`);
+  if (checkBtn) {
+    checkBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    checkBtn.click();
+  }
+});
+
 function openHabitDialog(habit = null) {
   $('#habit-form').reset();
   $('#habit-id').value = habit?.id || '';
@@ -2999,6 +3278,12 @@ function openHabitDialog(habit = null) {
   $('#habit-category').value = habit?.category || 'wellness';
   $('#habit-goal').value = habit?.goal || '';
   if ($('#habit-micro-goal')) $('#habit-micro-goal').value = habit?.microGoal || '';
+  const afterSelect = $('#habit-after-habit');
+  if (afterSelect) {
+    const otherHabits = state.habits.filter((h) => !habit || h.id !== habit.id);
+    afterSelect.innerHTML = '<option value="">None (Independent)</option>' + otherHabits.map((h) => `<option value="${safeText(h.id)}">${safeText(h.emoji || '✨')} ${safeText(h.name)}</option>`).join('');
+    afterSelect.value = habit?.afterHabitId || '';
+  }
   $('#habit-deadline').value = habit?.deadline || '';
   $('#habit-reminder-mode').value = habit?.reminder ? (habit.reminder.enabled ? 'enabled' : 'disabled') : 'inherit';
   $('#habit-reminder-time').value = habit?.reminder?.time || habit?.deadline || '20:00';
@@ -3034,6 +3319,7 @@ $('#habit-form').addEventListener('submit', (event) => {
   const category = $('#habit-category').value;
   const goal = $('#habit-goal').value.trim();
   const microGoal = $('#habit-micro-goal')?.value.trim() || undefined;
+  const afterHabitId = $('#habit-after-habit')?.value.trim() || undefined;
   const deadline = $('#habit-deadline').value;
   const mode = $('#recurrence-type').value;
   const selectedDays = [...document.querySelectorAll('input[name="schedule"]:checked')].map((input) => Number(input.value));
@@ -3053,11 +3339,12 @@ $('#habit-form').addEventListener('submit', (event) => {
   const reminder = reminderMode === 'inherit' ? undefined : reminderMode === 'disabled' ? { enabled: false, time: existing?.reminder?.time || deadline || '20:00', timezone: existing?.reminder?.timezone || state.settings.reminderPreferences.timezone, days: existing?.reminder?.days || [] } : { enabled: true, time: $('#habit-reminder-time').value || deadline || '20:00', timezone: $('#habit-reminder-timezone').value || state.settings.reminderPreferences.timezone, days: [...document.querySelectorAll('input[name="reminder-day"]:checked')].map((input) => Number(input.value)) };
   if (reminder?.enabled && !validTimezone(reminder.timezone)) { showToast('Enter a valid time zone, such as Asia/Saigon.'); $('#habit-reminder-timezone').focus(); return; }
   if (existing) {
-    Object.assign(existing, { name, category, goal: goal || 'Daily', microGoal, schedule, recurrence, deadline, createdAt, startDate, emoji: categoryIcons[category], tint: categoryColors[category], ...(reminder ? { reminder } : {}) });
+    Object.assign(existing, { name, category, goal: goal || 'Daily', microGoal, ...(afterHabitId ? { afterHabitId } : {}), schedule, recurrence, deadline, createdAt, startDate, emoji: categoryIcons[category], tint: categoryColors[category], ...(reminder ? { reminder } : {}) });
     if (!microGoal) delete existing.microGoal;
+    if (!afterHabitId) delete existing.afterHabitId;
     if (!reminder) delete existing.reminder;
   } else {
-    state.habits.push({ id: `habit-${Date.now()}`, name, category, goal: goal || 'Daily', microGoal, schedule, recurrence, deadline, createdAt, startDate, emoji: categoryIcons[category], tint: categoryColors[category], streak: 0, ...(reminder ? { reminder } : {}) });
+    state.habits.push({ id: `habit-${Date.now()}`, name, category, goal: goal || 'Daily', microGoal, ...(afterHabitId ? { afterHabitId } : {}), schedule, recurrence, deadline, createdAt, startDate, emoji: categoryIcons[category], tint: categoryColors[category], streak: 0, ...(reminder ? { reminder } : {}) });
   }
   dialog.close();
   render();
