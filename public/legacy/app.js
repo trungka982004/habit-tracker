@@ -3235,6 +3235,12 @@ function setupHeaderDropdowns() {
       insightsRangeButton?.setAttribute('aria-expanded', 'false');
       insightsRangeButton?.classList.remove('active');
     }
+    document.querySelectorAll('.hero-cover-card.has-dropdown-open').forEach((card) => {
+      card.classList.remove('has-dropdown-open');
+    });
+    document.querySelectorAll('.header-dropdown-wrap.is-open').forEach((wrap) => {
+      wrap.classList.remove('is-open');
+    });
   }
 
   // Date Dropdown toggle & selection
@@ -3247,6 +3253,8 @@ function setupHeaderDropdowns() {
         dateMenu.hidden = false;
         dateButton.setAttribute('aria-expanded', 'true');
         dateButton.classList.add('active');
+        dateButton.closest('.header-dropdown-wrap')?.classList.add('is-open');
+        dateButton.closest('.hero-cover-card')?.classList.add('has-dropdown-open');
       }
     });
 
@@ -3287,6 +3295,8 @@ function setupHeaderDropdowns() {
         insightsRangeMenu.hidden = false;
         insightsRangeButton.setAttribute('aria-expanded', 'true');
         insightsRangeButton.classList.add('active');
+        insightsRangeButton.closest('.header-dropdown-wrap')?.classList.add('is-open');
+        insightsRangeButton.closest('.hero-cover-card')?.classList.add('has-dropdown-open');
       }
     });
 

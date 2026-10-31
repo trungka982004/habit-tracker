@@ -10,6 +10,7 @@
 /* Base Cover Card */
 .hero-cover-card {
   position: relative;
+  z-index: 5;
   overflow: visible;
   border-radius: 20px;
   padding: 26px 32px;
@@ -19,6 +20,12 @@
   -webkit-backdrop-filter: blur(12px);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   animation: coverEntrance 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hero-cover-card.has-dropdown-open,
+.hero-cover-card:has(.header-dropdown-menu:not([hidden])),
+.hero-cover-card:has(.header-dropdown-trigger[aria-expanded="true"]) {
+  z-index: 9999 !important;
 }
 
 @keyframes coverEntrance {
@@ -650,14 +657,23 @@ body[data-theme="dark"] .hero-cover-settings .settings-search kbd {
   color: #94a3b8;
 }
 
-/* ==========================================================================
-   HEADER COVER INTERACTIVE DROPDOWNS
-   ========================================================================== */
+.cover-actions {
+  position: relative;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .header-dropdown-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
-  z-index: 25;
+  z-index: 60;
+}
+
+.header-dropdown-wrap.is-open {
+  z-index: 9999 !important;
 }
 
 .header-dropdown-trigger {
@@ -739,7 +755,7 @@ body[data-theme="dark"] .hero-cover-settings .settings-search kbd {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 60;
+  z-index: 9999 !important;
   min-width: 195px;
   background: rgba(255, 255, 255, 0.96) !important;
   backdrop-filter: blur(16px) !important;
