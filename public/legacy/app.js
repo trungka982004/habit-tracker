@@ -595,15 +595,42 @@ function renderSettings() {
   }
 }
 
+function capitalizeFirstLetter(str) {
+  if (!str || typeof str !== 'string') return '';
+  return str.trim().split(/\s+/).map((word) => {
+    if (!word) return '';
+    if (word === word.toLowerCase() || word === word.toUpperCase()) {
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    }
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }).join(' ');
+}
+
+function getFormattedUserName() {
+  const profile = workspaceStore?.profile || {};
+  const rawName = profile.name || authSession?.user?.name || 'Alex Morgan';
+  return capitalizeFirstLetter(rawName);
+}
+window.__getHabitualUserName = getFormattedUserName;
+
+function updateOverviewGreeting(name) {
+  const formattedName = name ? capitalizeFirstLetter(name) : getFormattedUserName();
+  const greetingEl = document.querySelector('[data-i18n="overview.greeting"]');
+  if (greetingEl) {
+    greetingEl.textContent = t('overview.greeting', { name: formattedName });
+  }
+}
+
 function getProfileInitials(name) {
   return String(name || 'Alex Morgan').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('') || 'A';
 }
 
 function renderProfile() {
   const profile = workspaceStore.profile || { name: 'Alex Morgan', email: '' };
-  const name = profile.name || 'Alex Morgan';
+  const rawName = profile.name || authSession?.user?.name || 'Alex Morgan';
+  const name = capitalizeFirstLetter(rawName);
   const initials = getProfileInitials(name);
-  if ($('#profile-name-setting')) $('#profile-name-setting').value = name;
+  if ($('#profile-name-setting')) $('#profile-name-setting').value = profile.name || name;
   if ($('#profile-email-setting')) $('#profile-email-setting').value = profile.email || '';
   if ($('#profile-preview-name')) $('#profile-preview-name').textContent = name;
   if ($('#profile-preview-email')) $('#profile-preview-email').textContent = profile.email || 'Add an email address';
@@ -618,6 +645,7 @@ function renderProfile() {
   if (wsChip) wsChip.textContent = `${workspaceStore.workspaces.length} workspace${workspaceStore.workspaces.length === 1 ? '' : 's'}`;
   const habitChip = $('#profile-habit-count');
   if (habitChip) habitChip.textContent = `${state.habits.length} habit${state.habits.length === 1 ? '' : 's'}`;
+  updateOverviewGreeting(name);
 }
 
 function switchWorkspace(workspaceId) {
@@ -2018,8 +2046,9 @@ function renderHabitDebtAlert() {
         </div>
       </div>
       <div class="debt-alert-actions">
-        <button type="button" class="debt-open-btn" id="open-debt-dialog-btn">
-          ${t('debt.repairBtn', { count: debts.length })}
+        <button type="button" class="debt-open-btn" id="open-debt-dialog-btn" aria-label="${t('debt.repairBtn', { count: debts.length })}">
+          <span class="debt-open-icon">⚡</span>
+          <span>${t('debt.repairBtn', { count: debts.length })}</span>
         </button>
       </div>
     </div>
@@ -2573,9 +2602,11 @@ $('#settings-signout')?.addEventListener('click', () => {
 });
 
 $('#profile-name-setting')?.addEventListener('input', () => {
-  const name = $('#profile-name-setting').value.trim() || 'Alex Morgan';
+  const rawName = $('#profile-name-setting').value.trim() || 'Alex Morgan';
+  const name = capitalizeFirstLetter(rawName);
   if ($('#profile-preview-name')) $('#profile-preview-name').textContent = name;
   if ($('#profile-preview-initials')) $('#profile-preview-initials').textContent = getProfileInitials(name);
+  updateOverviewGreeting(name);
 });
 
 $('#profile-email-setting')?.addEventListener('input', () => {
@@ -2584,9 +2615,9 @@ $('#profile-email-setting')?.addEventListener('input', () => {
 
 $('#profile-form')?.addEventListener('submit', (event) => {
   event.preventDefault();
-  const name = $('#profile-name-setting').value.trim();
+  const rawName = $('#profile-name-setting').value.trim();
   const email = $('#profile-email-setting').value.trim();
-  if (!name) {
+  if (!rawName) {
     showToast('Add your name before saving your profile.');
     $('#profile-name-setting').focus();
     return;
@@ -2595,6 +2626,7 @@ $('#profile-form')?.addEventListener('submit', (event) => {
     $('#profile-email-setting').reportValidity();
     return;
   }
+  const name = capitalizeFirstLetter(rawName);
   workspaceStore.profile = { name, email };
   renderProfile();
   persist();
@@ -3177,6 +3209,7 @@ function render() {
   renderJournal();
   renderSettings();
   renderRetention();
+  updateOverviewGreeting();
   persist();
 }
 
@@ -3774,6 +3807,7 @@ document.querySelectorAll('input[name="app-language"]').forEach((radio) => {
 window.addEventListener('habitual-language-change', () => {
   updateTopDates();
   render();
+  updateOverviewGreeting();
   const activeView = document.querySelector('.page-view.active')?.dataset.view || 'overview';
   showPage(activeView);
 });

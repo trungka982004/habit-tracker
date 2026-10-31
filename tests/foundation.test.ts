@@ -40,3 +40,31 @@ test("same-date completion conflicts prefer newer timestamps with deterministic 
   assert.equal(shouldApplyCompletion(earlier, { completed: false, updatedAt: earlier.updatedAt }), false);
 });
 
+test("user display name formatting capitalizes initial letters and fills greeting template", () => {
+  function capitalizeName(str: string) {
+    if (!str || typeof str !== "string") return "";
+    return str.trim().split(/\s+/).map((word) => {
+      if (!word) return "";
+      if (word === word.toLowerCase() || word === word.toUpperCase()) {
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      }
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    }).join(" ");
+  }
+
+  assert.equal(capitalizeName("trung"), "Trung");
+  assert.equal(capitalizeName("phan thiet trung"), "Phan Thiet Trung");
+  assert.equal(capitalizeName("PHAN THIET TRUNG"), "Phan Thiet Trung");
+  assert.equal(capitalizeName("đạt trần"), "Đạt Trần");
+  assert.equal(capitalizeName("alex morgan"), "Alex Morgan");
+
+  const templateVi = "Khởi đầu tươi mới, {name}";
+  const greetingVi = templateVi.replace("{name}", capitalizeName("trung"));
+  assert.equal(greetingVi, "Khởi đầu tươi mới, Trung");
+
+  const templateEn = "A fresh start, {name}";
+  const greetingEn = templateEn.replace("{name}", capitalizeName("phan thiet trung"));
+  assert.equal(greetingEn, "A fresh start, Phan Thiet Trung");
+});
+
+

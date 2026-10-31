@@ -1580,12 +1580,56 @@
     btn.setAttribute('aria-label', isVi ? 'Chuyển sang English' : 'Switch to Tiếng Việt');
   }
 
+  function capitalizeName(str) {
+    if (!str || typeof str !== 'string') return '';
+    return str.trim().split(/\s+/).map((word) => {
+      if (!word) return '';
+      if (word === word.toLowerCase() || word === word.toUpperCase()) {
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      }
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    }).join(' ');
+  }
+
+  function getGreetingName() {
+    try {
+      if (typeof window !== 'undefined' && typeof window.__getHabitualUserName === 'function') {
+        const dynamicName = window.__getHabitualUserName();
+        if (dynamicName) return capitalizeName(dynamicName);
+      }
+      const sessionStr = localStorage.getItem('habitual-offline-session-v1');
+      if (sessionStr) {
+        const session = JSON.parse(sessionStr);
+        const userId = session?.user?.id;
+        if (userId) {
+          const wsKey = `habitual-workspaces-v1-${userId}`;
+          const wsStr = localStorage.getItem(wsKey);
+          if (wsStr) {
+            const ws = JSON.parse(wsStr);
+            if (ws?.profile?.name) return capitalizeName(ws.profile.name);
+          }
+        }
+        if (session?.user?.name) return capitalizeName(session.user.name);
+      }
+      const legacyWs = localStorage.getItem('habitual-workspaces-v1');
+      if (legacyWs) {
+        const ws = JSON.parse(legacyWs);
+        if (ws?.profile?.name) return capitalizeName(ws.profile.name);
+      }
+    } catch {}
+    return 'Alex';
+  }
+
   function translateDocument() {
     // 1. Text content
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
       if (key) {
-        el.textContent = t(key);
+        if (key === 'overview.greeting') {
+          el.textContent = t(key, { name: getGreetingName() });
+        } else {
+          el.textContent = t(key);
+        }
       }
     });
 
@@ -1593,7 +1637,11 @@
     document.querySelectorAll('[data-i18n-html]').forEach((el) => {
       const key = el.getAttribute('data-i18n-html');
       if (key) {
-        el.innerHTML = t(key);
+        if (key === 'overview.greeting') {
+          el.innerHTML = t(key, { name: getGreetingName() });
+        } else {
+          el.innerHTML = t(key);
+        }
       }
     });
 
@@ -1630,6 +1678,8 @@
     formatDate,
     formatTime,
     translateDocument,
+    capitalizeName,
+    getGreetingName,
     TRANSLATIONS
   };
   window.t = t;
