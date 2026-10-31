@@ -1,0 +1,458 @@
+/* ==========================================================================
+   UI ENHANCEMENTS — HABITUAL
+   Comprehensive polish for boxes, containers, dropdowns, dialogs, inputs,
+   empty states, and scrollbars across the application.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. UNIVERSAL CUSTOM SCROLLBARS
+   Replaces default blocky OS scrollbars with sleek, rounded indicators
+   -------------------------------------------------------------------------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd8c4 transparent;
+}
+
+body[data-theme="dark"] * {
+  scrollbar-color: #3c4c3b transparent;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd8c4;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9fb496;
+}
+
+body[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #3c4c3b;
+}
+
+body[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #50644e;
+}
+
+/* --------------------------------------------------------------------------
+   2. POLISHED SELECT DROPDOWNS
+   Replaces raw OS dropdowns with custom chevron arrows and focus rings
+   -------------------------------------------------------------------------- */
+select,
+.select-wrap select,
+.filter-menu-field select,
+.preference-row select,
+#goal-form select,
+#workspace-form select,
+#habit-dialog select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: var(--surface-raised, #ffffff);
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.5 2L6 6.5L10.5 2' stroke='%234a5847' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: calc(100% - 13px) center;
+  padding: 0 36px 0 13px !important;
+  height: 38px;
+  border: 1px solid var(--line, #e2e7df);
+  border-radius: 10px;
+  color: var(--ink, #252d24);
+  font: 500 13.5px var(--font);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px rgba(35, 45, 35, 0.04);
+}
+
+select:hover,
+.select-wrap select:hover,
+.filter-menu-field select:hover,
+.preference-row select:hover,
+#goal-form select:hover {
+  border-color: #8da477;
+  box-shadow: 0 2px 8px rgba(82, 108, 86, 0.1);
+}
+
+select:focus,
+.select-wrap select:focus,
+.filter-menu-field select:focus,
+.preference-row select:focus,
+#goal-form select:focus {
+  border-color: #526c56;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(82, 108, 86, 0.2);
+}
+
+/* Dark mode for selects */
+body[data-theme="dark"] select,
+body[data-theme="dark"] .select-wrap select,
+body[data-theme="dark"] .filter-menu-field select,
+body[data-theme="dark"] .preference-row select,
+body[data-theme="dark"] #goal-form select {
+  background-color: #232d24;
+  border-color: #3b493b;
+  color: #e5ece2;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.5 2L6 6.5L10.5 2' stroke='%23a4b69f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+body[data-theme="dark"] select:hover,
+body[data-theme="dark"] .select-wrap select:hover,
+body[data-theme="dark"] .filter-menu-field select:hover,
+body[data-theme="dark"] .preference-row select:hover,
+body[data-theme="dark"] #goal-form select:hover {
+  border-color: #5f7756;
+}
+
+body[data-theme="dark"] select:focus,
+body[data-theme="dark"] .select-wrap select:focus,
+body[data-theme="dark"] .filter-menu-field select:focus,
+body[data-theme="dark"] .preference-row select:focus,
+body[data-theme="dark"] #goal-form select:focus {
+  border-color: #799a6d;
+  box-shadow: 0 0 0 3px rgba(121, 154, 109, 0.25);
+}
+
+/* --------------------------------------------------------------------------
+   3. FORM INPUTS (Date, Time, Number & Textarea)
+   -------------------------------------------------------------------------- */
+input[type="date"],
+input[type="time"] {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line, #e2e7df);
+  border-radius: 10px;
+  background: var(--surface-raised, #ffffff);
+  color: var(--ink, #252d24);
+  font: 500 13.5px var(--font);
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px rgba(35, 45, 35, 0.04);
+}
+
+input[type="date"]:hover,
+input[type="time"]:hover {
+  border-color: #8da477;
+}
+
+input[type="date"]:focus,
+input[type="time"]:focus {
+  border-color: #526c56;
+  box-shadow: 0 0 0 3px rgba(82, 108, 86, 0.18);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  filter: opacity(0.65);
+  transition: filter 0.15s ease;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  filter: opacity(1);
+}
+
+body[data-theme="dark"] input[type="date"],
+body[data-theme="dark"] input[type="time"] {
+  background: #232d24;
+  border-color: #3b493b;
+  color: #e5ece2;
+}
+
+body[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+body[data-theme="dark"] input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85) brightness(1.2);
+}
+
+/* --------------------------------------------------------------------------
+   4. DIALOGS & MODAL CONTAINERS
+   Glassmorphic backdrops, smooth scaling entrance, unified close buttons
+   -------------------------------------------------------------------------- */
+dialog {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 22px;
+  box-shadow: 0 28px 80px -12px rgba(18, 28, 19, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: dialogScaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes dialogScaleIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+dialog::backdrop {
+  background: rgba(14, 20, 15, 0.65) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  animation: backdropFadeIn 0.2s ease-out both;
+}
+
+@keyframes backdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Universal Circular Glass Close Buttons */
+.dialog-close,
+.autopsy-dialog-close,
+.debt-dialog-close {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(180, 196, 175, 0.5) !important;
+  background: rgba(255, 255, 255, 0.8) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  color: #4b5a49 !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  z-index: 20;
+}
+
+.dialog-close:hover,
+.autopsy-dialog-close:hover,
+.debt-dialog-close:hover {
+  background: #ffffff !important;
+  border-color: #8da477 !important;
+  color: #1f2a1d !important;
+  transform: scale(1.08) rotate(90deg) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
+
+body[data-theme="dark"] dialog {
+  background: #1b231c;
+  border-color: #2e3b2f;
+  box-shadow: 0 32px 90px -15px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+body[data-theme="dark"] .dialog-close,
+body[data-theme="dark"] .autopsy-dialog-close,
+body[data-theme="dark"] .debt-dialog-close {
+  background: rgba(35, 46, 36, 0.85) !important;
+  border-color: #384838 !important;
+  color: #c9d5c5 !important;
+}
+
+body[data-theme="dark"] .dialog-close:hover,
+body[data-theme="dark"] .autopsy-dialog-close:hover,
+body[data-theme="dark"] .debt-dialog-close:hover {
+  background: #2f3e30 !important;
+  border-color: #556c53 !important;
+  color: #ffffff !important;
+}
+
+/* Modal Form Backgrounds & Polished Textareas */
+#workspace-dialog,
+#goal-dialog {
+  border-radius: 22px;
+}
+
+#workspace-form,
+#goal-form {
+  position: relative;
+  background: radial-gradient(circle at 100% 0%, rgba(220, 235, 207, 0.45) 0%, transparent 40%), #ffffff;
+  padding: 30px 32px 24px;
+}
+
+body[data-theme="dark"] #workspace-form,
+body[data-theme="dark"] #goal-form {
+  background: radial-gradient(circle at 100% 0%, rgba(37, 51, 38, 0.45) 0%, transparent 40%), #1b231c;
+}
+
+#goal-description {
+  border-radius: 12px !important;
+  font: 14.5px/1.6 var(--font);
+  transition: all 0.2s ease;
+}
+
+#goal-description:focus {
+  border-color: #526c56 !important;
+  box-shadow: 0 0 0 3px rgba(82, 108, 86, 0.18) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. HABIT FILTER DROPDOWN MENU
+   -------------------------------------------------------------------------- */
+.habit-filter-menu {
+  border-radius: 16px !important;
+  border: 1px solid rgba(228, 232, 221, 0.9) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  box-shadow: 0 16px 40px rgba(27, 36, 26, 0.14) !important;
+  padding: 16px !important;
+}
+
+body[data-theme="dark"] .habit-filter-menu {
+  background: rgba(27, 35, 28, 0.96) !important;
+  border-color: #374637 !important;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.5) !important;
+}
+
+body[data-theme="dark"] .filter-menu-heading {
+  color: #e5ece2 !important;
+}
+
+body[data-theme="dark"] .filter-menu-field {
+  color: #9cb195 !important;
+}
+
+body[data-theme="dark"] .filter-reset {
+  color: #a4b69d !important;
+}
+
+body[data-theme="dark"] .filter-reset:hover {
+  background: #253326 !important;
+  border-color: #374937 !important;
+  color: #d8f087 !important;
+}
+
+body[data-theme="dark"] .habit-filter-button {
+  background: #252d26;
+  border-color: #364136;
+  color: #b0bba9;
+}
+
+body[data-theme="dark"] .habit-filter-button:hover,
+body[data-theme="dark"] .habit-filter-button[aria-expanded="true"] {
+  background: #2d382e;
+  border-color: #455444;
+  color: #e5ede3;
+}
+
+/* --------------------------------------------------------------------------
+   6. EMPTY STATE CONTAINERS
+   -------------------------------------------------------------------------- */
+.empty-habits,
+.journal-empty {
+  min-height: 140px;
+  border: 1.5px dashed #d5ded0 !important;
+  border-radius: 18px !important;
+  background: linear-gradient(135deg, rgba(244, 248, 240, 0.6) 0%, rgba(255, 255, 255, 0.8) 100%) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  padding: 32px 24px !important;
+  transition: all 0.25s ease;
+}
+
+.empty-habits:hover,
+.journal-empty:hover {
+  border-color: #9cb195 !important;
+  transform: translateY(-1.5px);
+  box-shadow: 0 8px 24px rgba(45, 60, 42, 0.05);
+}
+
+.empty-habits > span,
+.journal-empty > span {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: #e9f2df;
+  color: #4f6b41;
+  font-size: 26px;
+  margin-bottom: 8px;
+  box-shadow: 0 4px 14px rgba(82, 108, 86, 0.12);
+  animation: emptyIconFloat 3.5s ease-in-out infinite alternate;
+}
+
+@keyframes emptyIconFloat {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-4px) scale(1.05); }
+}
+
+.empty-habits strong,
+.journal-empty strong {
+  font: 700 17px var(--display) !important;
+  color: var(--ink, #252d24) !important;
+  margin: 4px 0 2px !important;
+}
+
+.empty-habits p,
+.journal-empty p {
+  color: var(--muted, #7c8675) !important;
+  font-size: 13.5px !important;
+  max-width: 360px;
+  margin: 0 !important;
+  line-height: 1.5 !important;
+}
+
+body[data-theme="dark"] .empty-habits,
+body[data-theme="dark"] .journal-empty {
+  background: linear-gradient(135deg, rgba(32, 42, 33, 0.6) 0%, rgba(27, 35, 28, 0.9) 100%) !important;
+  border-color: #384838 !important;
+}
+
+body[data-theme="dark"] .empty-habits > span,
+body[data-theme="dark"] .journal-empty > span {
+  background: #253326;
+  color: #d8f087;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+body[data-theme="dark"] .empty-habits strong,
+body[data-theme="dark"] .journal-empty strong {
+  color: #e5ede3 !important;
+}
+
+body[data-theme="dark"] .empty-habits p,
+body[data-theme="dark"] .journal-empty p {
+  color: #9cb195 !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. ROUTINE TEMPLATES & STACK DIALOG
+   -------------------------------------------------------------------------- */
+.routine-template-dialog {
+  border-radius: 22px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 32px 85px -15px rgba(22, 34, 23, 0.38) !important;
+}
+
+body[data-theme="dark"] .routine-template-dialog {
+  background: #1b231c !important;
+  border-color: #2e3b2f !important;
+  box-shadow: 0 32px 85px -15px rgba(0, 0, 0, 0.75) !important;
+}
+
+.routine-template-content {
+  position: relative;
+  background: radial-gradient(circle at 100% 0%, rgba(220, 235, 207, 0.4) 0%, transparent 40%), #fafbf7;
+}
+
+body[data-theme="dark"] .routine-template-content {
+  background: radial-gradient(circle at 100% 0%, rgba(37, 51, 38, 0.4) 0%, transparent 40%), #1b231c;
+}

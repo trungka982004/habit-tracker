@@ -11,7 +11,7 @@ export default async function HomePage() {
   return (
     <main className="habitual-host">
       <PWAControls />
-      <iframe className="habitual-frame" src="/legacy/index.html?v=19" title="Habitual habit tracker" />
+      <iframe className="habitual-frame" src="/legacy/index.html?v=20" title="Habitual habit tracker" />
     </main>
   );
 }
