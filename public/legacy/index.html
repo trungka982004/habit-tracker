@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="elastic-habit.css?v=3" />
   <link rel="stylesheet" href="chain-correlation.css" />
   <link rel="stylesheet" href="i18n.css" />
+  <link rel="stylesheet" href="header-covers.css?v=1" />
   <script src="display-preferences.js?v=1"></script>
   <script src="i18n.js?v=2"></script>
 </head>
@@ -152,14 +153,24 @@
       </header>
       <div class="content-wrap">
         <section class="page-view active" data-view="overview">
-        <section class="welcome-row">
-          <div>
-            <div class="eyebrow" id="today-label">HÔM NAY</div>
-            <h1><span data-i18n="overview.greeting" data-i18n-html="overview.greeting">Khởi đầu tươi mới, Alex</span> <span class="wave">✳</span></h1>
-            <p class="subtitle" data-i18n="overview.subtitle">Từng bước nhỏ mỗi ngày sẽ tạo nên sự thay đổi phi thường.</p>
+        <header class="hero-cover-card hero-cover-overview welcome-row">
+          <div class="cover-ambient-mesh" aria-hidden="true">
+            <span class="cover-orb cover-orb-1"></span>
+            <span class="cover-orb cover-orb-2"></span>
+            <span class="cover-orb cover-orb-3"></span>
+            <span class="cover-watermark">✳</span>
           </div>
-          <button class="date-button" id="date-button"><span>▦</span> <span data-i18n="overview.today">Hôm nay</span> <span class="chevron">⌄</span></button>
-        </section>
+          <div class="cover-main-content">
+            <div class="cover-texts">
+              <div class="cover-eyebrow-chip"><span class="chip-dot"></span><span class="eyebrow" id="today-label">HÔM NAY</span></div>
+              <h1><span data-i18n="overview.greeting" data-i18n-html="overview.greeting">Khởi đầu tươi mới, Alex</span> <span class="wave">✳</span></h1>
+              <p class="subtitle" data-i18n="overview.subtitle">Từng bước nhỏ mỗi ngày sẽ tạo nên sự thay đổi phi thường.</p>
+            </div>
+            <div class="cover-actions">
+              <button class="date-button" id="date-button"><span>▦</span> <span data-i18n="overview.today">Hôm nay</span> <span class="chevron">⌄</span></button>
+            </div>
+          </div>
+        </header>
         <section class="stats-grid" aria-label="Your progress">
           <article class="stat-card">
             <div class="stat-head"><span data-i18n="overview.dailyProgress">Tiến độ hôm nay</span><span class="stat-icon mint-icon">◔</span></div>
@@ -242,17 +253,25 @@
         <footer><span data-i18n="overview.footerNote">Đồng hành cùng từng bước tiến nhỏ của bạn</span> <span>✳</span></footer>
         </section>
         <section class="page-view" data-view="habits">
-          <div class="page-heading">
-            <div>
-              <div class="eyebrow" data-i18n="habits.eyebrow">NHỊP ĐIỆU CỦA BẠN</div>
-              <h1 data-i18n="habits.title">Thói quen của tôi</h1>
-              <p class="subtitle" data-i18n="habits.subtitle">Dành không gian cho những điều giúp bạn trở thành phiên bản tốt nhất.</p>
+          <header class="hero-cover-card hero-cover-habits page-heading">
+            <div class="cover-ambient-mesh" aria-hidden="true">
+              <span class="cover-orb cover-orb-1"></span>
+              <span class="cover-orb cover-orb-2"></span>
+              <span class="cover-orb cover-orb-3"></span>
+              <span class="cover-watermark">🌿</span>
             </div>
-            <div class="habit-actions">
-              <button class="template-button" id="open-routine-templates" type="button"><span aria-hidden="true">✦</span> <span data-i18n="habits.exploreRoutines">Khám phá mẫu thói quen</span></button>
-              <button class="add-button" id="add-habit-page"><span>＋</span> <span data-i18n="habits.addHabit">Thêm thói quen</span></button>
+            <div class="cover-main-content">
+              <div class="cover-texts">
+                <div class="cover-eyebrow-chip"><span class="chip-dot"></span><span class="eyebrow" data-i18n="habits.eyebrow">NHỊP ĐIỆU CỦA BẠN</span></div>
+                <h1 data-i18n="habits.title">Thói quen của tôi</h1>
+                <p class="subtitle" data-i18n="habits.subtitle">Dành không gian cho những điều giúp bạn trở thành phiên bản tốt nhất.</p>
+              </div>
+              <div class="habit-actions cover-actions">
+                <button class="template-button" id="open-routine-templates" type="button"><span aria-hidden="true">✦</span> <span data-i18n="habits.exploreRoutines">Khám phá mẫu thói quen</span></button>
+                <button class="add-button" id="add-habit-page"><span>＋</span> <span data-i18n="habits.addHabit">Thêm thói quen</span></button>
+              </div>
             </div>
-          </div>
+          </header>
           <div class="management-stats" id="management-stats"></div>
           <section class="routine-stack-section">
             <div class="routine-stack-heading">
@@ -286,14 +305,24 @@
           <div class="soft-note"><span>✳</span><p><strong data-i18n="habits.softNote">Hãy bắt đầu nhỏ hơn bạn nghĩ.</strong> <span data-i18n="habits.softNoteSub">Một thói quen dễ lặp lại là một thói quen có không gian để phát triển.</span></p></div>
         </section>
         <section class="page-view" data-view="insights" data-insight-active="overview">
-          <div class="page-heading">
-            <div>
-              <div class="eyebrow" data-i18n="insights.eyebrow">THEO DÕI TIẾN TRÌNH</div>
-              <h1 data-i18n="insights.title">Phân tích chuyên sâu</h1>
-              <p class="subtitle" data-i18n="insights.subtitle">Mỗi lần hoàn thành là một minh chứng bạn đang nỗ lực mỗi ngày.</p>
+          <header class="hero-cover-card hero-cover-insights page-heading">
+            <div class="cover-ambient-mesh" aria-hidden="true">
+              <span class="cover-orb cover-orb-1"></span>
+              <span class="cover-orb cover-orb-2"></span>
+              <span class="cover-orb cover-orb-3"></span>
+              <span class="cover-watermark">📈</span>
             </div>
-            <span class="range-pill"><span data-i18n="insights.last7Days">7 NGÀY QUA</span> <span>⌄</span></span>
-          </div>
+            <div class="cover-main-content">
+              <div class="cover-texts">
+                <div class="cover-eyebrow-chip"><span class="chip-dot"></span><span class="eyebrow" data-i18n="insights.eyebrow">THEO DÕI TIẾN TRÌNH</span></div>
+                <h1 data-i18n="insights.title">Phân tích chuyên sâu</h1>
+                <p class="subtitle" data-i18n="insights.subtitle">Mỗi lần hoàn thành là một minh chứng bạn đang nỗ lực mỗi ngày.</p>
+              </div>
+              <div class="cover-actions">
+                <span class="range-pill"><span data-i18n="insights.last7Days">7 NGÀY QUA</span> <span>⌄</span></span>
+              </div>
+            </div>
+          </header>
 
           <!-- Insight Sub-navigation Segmented Menu -->
           <nav class="insight-subnav" id="insight-subnav" aria-label="Insights sub-navigation" role="tablist">
@@ -449,18 +478,26 @@
           </div>
         </section>
         <section class="page-view" data-view="journal">
-          <div class="page-heading journal-hero">
-            <div class="journal-hero-title">
-              <div class="eyebrow" data-i18n="journal.eyebrow">KHOẢNH KHẮC CHO BẢN THÂN</div>
-              <h1 data-i18n="journal.title">Nhật ký của bạn</h1>
-              <p class="subtitle" data-i18n="journal.subtitle">Dành một khoảng không nhỏ để cảm nhận ngày hôm nay của bạn.</p>
+          <header class="hero-cover-card hero-cover-journal page-heading journal-hero">
+            <div class="cover-ambient-mesh" aria-hidden="true">
+              <span class="cover-orb cover-orb-1"></span>
+              <span class="cover-orb cover-orb-2"></span>
+              <span class="cover-orb cover-orb-3"></span>
+              <span class="cover-watermark">☀</span>
             </div>
-            <div class="journal-stats-ribbon">
-              <div class="journal-stat-pill" id="journal-streak-pill" title="Current journal streak"><span class="pill-icon" aria-hidden="true">♨</span><span><strong id="journal-streak-count">0</strong> <small data-i18n="journal.dayStreak">ngày chuỗi</small></span></div>
-              <div class="journal-stat-pill" id="journal-total-pill"><span class="pill-icon" aria-hidden="true">▤</span><span><strong id="journal-total-count">0</strong> <small data-i18n="journal.reflections">bài viết</small></span></div>
-              <div class="journal-stat-pill" id="journal-top-mood-pill"><span class="pill-icon" aria-hidden="true">☀</span><span><strong id="journal-top-mood" data-i18n="journal.noMoodYet">Chưa chọn tâm trạng</strong></span></div>
+            <div class="cover-main-content">
+              <div class="journal-hero-title cover-texts">
+                <div class="cover-eyebrow-chip"><span class="chip-dot"></span><span class="eyebrow" data-i18n="journal.eyebrow">KHOẢNH KHẮC CHO BẢN THÂN</span></div>
+                <h1 data-i18n="journal.title">Nhật ký của bạn</h1>
+                <p class="subtitle" data-i18n="journal.subtitle">Dành một khoảng không nhỏ để cảm nhận ngày hôm nay của bạn.</p>
+              </div>
+              <div class="journal-stats-ribbon cover-actions">
+                <div class="journal-stat-pill" id="journal-streak-pill" title="Current journal streak"><span class="pill-icon" aria-hidden="true">♨</span><span><strong id="journal-streak-count">0</strong> <small data-i18n="journal.dayStreak">ngày chuỗi</small></span></div>
+                <div class="journal-stat-pill" id="journal-total-pill"><span class="pill-icon" aria-hidden="true">▤</span><span><strong id="journal-total-count">0</strong> <small data-i18n="journal.reflections">bài viết</small></span></div>
+                <div class="journal-stat-pill" id="journal-top-mood-pill"><span class="pill-icon" aria-hidden="true">☀</span><span><strong id="journal-top-mood" data-i18n="journal.noMoodYet">Chưa chọn tâm trạng</strong></span></div>
+              </div>
             </div>
-          </div>
+          </header>
 
           <div class="journal-studio-grid">
             <div class="journal-compose-card" id="journal-compose-card">

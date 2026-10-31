@@ -1,0 +1,578 @@
+/* ==========================================================================
+   HERO COVER BANNERS — HABITUAL
+   Distinct, vibrant, animated glassmorphic covers for the 4 main sections:
+   1. Overview (Fresh Morning Green & Gold)
+   2. Habits (Vitality Emerald & Mint)
+   3. Insights (Cosmic Indigo & Electric Violet)
+   4. Journal (Warm Sunset Peach & Amber Rose)
+   ========================================================================== */
+
+/* Base Cover Card */
+.hero-cover-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 26px 32px;
+  margin-bottom: 28px;
+  box-shadow: 0 4px 24px rgba(53, 60, 32, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: coverEntrance 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes coverEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-cover-card:hover {
+  box-shadow: 0 8px 32px rgba(53, 60, 32, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Ambient Animated Mesh & Orbs */
+.cover-ambient-mesh {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.cover-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(42px);
+  pointer-events: none;
+  transition: all 0.5s ease;
+}
+
+.cover-orb-1 {
+  width: 220px;
+  height: 220px;
+  right: -20px;
+  top: -40px;
+  animation: ambientFloat1 14s ease-in-out infinite alternate;
+}
+
+.cover-orb-2 {
+  width: 170px;
+  height: 170px;
+  right: 180px;
+  bottom: -40px;
+  animation: ambientFloat2 16s ease-in-out infinite alternate;
+}
+
+.cover-orb-3 {
+  width: 110px;
+  height: 110px;
+  left: 20%;
+  top: -20px;
+  opacity: 0.6;
+  animation: ambientFloat3 12s ease-in-out infinite alternate;
+}
+
+@keyframes ambientFloat1 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-30px, 20px) scale(1.12); }
+  100% { transform: translate(15px, -15px) scale(0.95); }
+}
+
+@keyframes ambientFloat2 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(25px, -20px) scale(0.92); }
+  100% { transform: translate(-15px, 25px) scale(1.15); }
+}
+
+@keyframes ambientFloat3 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(15px, 15px) scale(1.2); }
+  100% { transform: translate(-20px, -10px) scale(0.9); }
+}
+
+/* Artistic Watermark Symbol */
+.cover-watermark {
+  position: absolute;
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 135px;
+  line-height: 1;
+  opacity: 0.08;
+  pointer-events: none;
+  user-select: none;
+  font-weight: 800;
+  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.04));
+}
+
+.hero-cover-card:hover .cover-watermark {
+  opacity: 0.16;
+  transform: translateY(-50%) rotate(10deg) scale(1.08);
+}
+
+/* Layout Container */
+.cover-main-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.cover-texts {
+  flex: 1;
+  min-width: 260px;
+}
+
+.cover-texts h1 {
+  margin: 8px 0 6px;
+  font-size: clamp(34px, 4vw, 46px);
+  font-weight: 800;
+  letter-spacing: -1.2px;
+  line-height: 1.15;
+}
+
+.cover-texts .subtitle {
+  font-size: 15.5px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Eyebrow Chip Pill */
+.cover-eyebrow-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+  backdrop-filter: blur(4px);
+  transition: transform 0.2s ease;
+}
+
+.cover-eyebrow-chip:hover {
+  transform: scale(1.03);
+}
+
+.cover-eyebrow-chip .eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: inherit;
+}
+
+.chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  animation: chipPulse 2.2s infinite ease-in-out;
+}
+
+@keyframes chipPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 0.6;
+  }
+}
+
+.cover-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   1. OVERVIEW COVER THEME (Fresh Morning Green & Sunrise Gold)
+   -------------------------------------------------------------------------- */
+.hero-cover-overview {
+  background: linear-gradient(135deg, rgba(82, 108, 86, 0.09) 0%, rgba(216, 240, 135, 0.16) 45%, rgba(254, 243, 199, 0.22) 100%), #ffffff;
+  border: 1px solid rgba(82, 108, 86, 0.2);
+}
+
+.hero-cover-overview .cover-orb-1 {
+  background: rgba(216, 240, 135, 0.65);
+}
+
+.hero-cover-overview .cover-orb-2 {
+  background: rgba(82, 108, 86, 0.35);
+}
+
+.hero-cover-overview .cover-orb-3 {
+  background: rgba(254, 240, 138, 0.5);
+}
+
+.hero-cover-overview .cover-eyebrow-chip {
+  background: rgba(82, 108, 86, 0.12);
+  color: #2e4331;
+  border: 1px solid rgba(82, 108, 86, 0.22);
+}
+
+.hero-cover-overview .chip-dot {
+  background: #526c56;
+  box-shadow: 0 0 8px rgba(82, 108, 86, 0.6);
+}
+
+.hero-cover-overview h1 {
+  color: #1e2d21;
+}
+
+.hero-cover-overview h1 span:first-child {
+  color: #3b523e;
+}
+
+.hero-cover-overview .cover-watermark {
+  color: #526c56;
+}
+
+.hero-cover-overview .date-button {
+  box-shadow: 0 2px 10px rgba(53, 60, 32, 0.06);
+  border-color: rgba(82, 108, 86, 0.22);
+  transition: all 0.2s ease;
+}
+
+.hero-cover-overview .date-button:hover {
+  transform: translateY(-1.5px);
+  border-color: #526c56;
+  box-shadow: 0 4px 14px rgba(53, 60, 32, 0.12);
+}
+
+/* --------------------------------------------------------------------------
+   2. HABITS COVER THEME (Vitality Emerald & Mint)
+   -------------------------------------------------------------------------- */
+.hero-cover-habits {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(52, 211, 153, 0.12) 45%, rgba(187, 247, 208, 0.25) 100%), #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.22);
+}
+
+.hero-cover-habits .cover-orb-1 {
+  background: rgba(52, 211, 153, 0.55);
+}
+
+.hero-cover-habits .cover-orb-2 {
+  background: rgba(16, 185, 129, 0.35);
+}
+
+.hero-cover-habits .cover-orb-3 {
+  background: rgba(110, 231, 183, 0.5);
+}
+
+.hero-cover-habits .cover-eyebrow-chip {
+  background: rgba(16, 185, 129, 0.12);
+  color: #065f46;
+  border: 1px solid rgba(16, 185, 129, 0.24);
+}
+
+.hero-cover-habits .chip-dot {
+  background: #10b981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+}
+
+.hero-cover-habits h1 {
+  color: #0f291e;
+}
+
+.hero-cover-habits .cover-watermark {
+  color: #10b981;
+}
+
+.hero-cover-habits .template-button {
+  background: #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #065f46;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.08);
+  transition: all 0.2s ease;
+}
+
+.hero-cover-habits .template-button:hover {
+  background: #ecfdf5;
+  border-color: #10b981;
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.16);
+}
+
+.hero-cover-habits .add-button {
+  background: linear-gradient(135deg, #1e3a27 0%, #13271a 100%);
+  box-shadow: 0 3px 12px rgba(20, 45, 28, 0.25);
+}
+
+.hero-cover-habits .add-button:hover {
+  background: linear-gradient(135deg, #284c34 0%, #1e3a27 100%);
+  transform: translateY(-1.5px);
+  box-shadow: 0 5px 16px rgba(20, 45, 28, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   3. INSIGHTS COVER THEME (Cosmic Indigo & Electric Violet)
+   -------------------------------------------------------------------------- */
+.hero-cover-insights {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(139, 92, 246, 0.10) 45%, rgba(224, 231, 255, 0.28) 100%), #ffffff;
+  border: 1px solid rgba(99, 102, 241, 0.22);
+}
+
+.hero-cover-insights .cover-orb-1 {
+  background: rgba(165, 180, 252, 0.55);
+}
+
+.hero-cover-insights .cover-orb-2 {
+  background: rgba(192, 132, 252, 0.42);
+}
+
+.hero-cover-insights .cover-orb-3 {
+  background: rgba(129, 140, 248, 0.45);
+}
+
+.hero-cover-insights .cover-eyebrow-chip {
+  background: rgba(99, 102, 241, 0.12);
+  color: #3730a3;
+  border: 1px solid rgba(99, 102, 241, 0.24);
+}
+
+.hero-cover-insights .chip-dot {
+  background: #6366f1;
+  box-shadow: 0 0 8px rgba(99, 102, 241, 0.6);
+}
+
+.hero-cover-insights h1 {
+  color: #1e1b4b;
+}
+
+.hero-cover-insights .cover-watermark {
+  color: #6366f1;
+}
+
+.hero-cover-insights .range-pill {
+  background: #ffffff;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.08);
+  color: #4338ca;
+  transition: all 0.2s ease;
+}
+
+.hero-cover-insights .range-pill:hover {
+  border-color: #6366f1;
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.16);
+}
+
+/* --------------------------------------------------------------------------
+   4. JOURNAL COVER THEME (Warm Sunset Peach & Amber Rose)
+   -------------------------------------------------------------------------- */
+.hero-cover-journal {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.09) 0%, rgba(251, 146, 60, 0.10) 45%, rgba(254, 243, 199, 0.28) 100%), #ffffff;
+  border: 1px solid rgba(245, 158, 11, 0.22);
+}
+
+.hero-cover-journal .cover-orb-1 {
+  background: rgba(253, 224, 71, 0.55);
+}
+
+.hero-cover-journal .cover-orb-2 {
+  background: rgba(251, 146, 60, 0.38);
+}
+
+.hero-cover-journal .cover-orb-3 {
+  background: rgba(252, 211, 77, 0.5);
+}
+
+.hero-cover-journal .cover-eyebrow-chip {
+  background: rgba(245, 158, 11, 0.14);
+  color: #854d0e;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.hero-cover-journal .chip-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+}
+
+.hero-cover-journal h1 {
+  color: #451a03;
+}
+
+.hero-cover-journal .cover-watermark {
+  color: #f59e0b;
+}
+
+.hero-cover-journal .journal-stat-pill {
+  background: #ffffff;
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.06);
+  transition: all 0.2s ease;
+}
+
+.hero-cover-journal .journal-stat-pill:hover {
+  transform: translateY(-1.5px);
+  border-color: #f59e0b;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.14);
+}
+
+/* ==========================================================================
+   DARK MODE ADJUSTMENTS
+   Rich, luminous dark aesthetic with deep backgrounds & specular highlights
+   ========================================================================== */
+body[data-theme="dark"] .hero-cover-card {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* 1. Dark Overview */
+body[data-theme="dark"] .hero-cover-overview {
+  background: linear-gradient(135deg, rgba(82, 108, 86, 0.22) 0%, rgba(26, 36, 28, 0.95) 50%, rgba(216, 240, 135, 0.08) 100%), #1b231c;
+  border-color: rgba(216, 240, 135, 0.18);
+}
+body[data-theme="dark"] .hero-cover-overview .cover-orb-1 { background: rgba(216, 240, 135, 0.25); }
+body[data-theme="dark"] .hero-cover-overview .cover-orb-2 { background: rgba(82, 108, 86, 0.4); }
+body[data-theme="dark"] .hero-cover-overview h1 { color: #f0fdf4; }
+body[data-theme="dark"] .hero-cover-overview h1 span:first-child { color: #d8f087; }
+body[data-theme="dark"] .hero-cover-overview .cover-eyebrow-chip {
+  background: rgba(216, 240, 135, 0.15);
+  color: #d8f087;
+  border-color: rgba(216, 240, 135, 0.25);
+}
+body[data-theme="dark"] .hero-cover-overview .chip-dot {
+  background: #d8f087;
+  box-shadow: 0 0 10px #d8f087;
+}
+body[data-theme="dark"] .hero-cover-overview .cover-watermark { color: #d8f087; opacity: 0.10; }
+
+/* 2. Dark Habits */
+body[data-theme="dark"] .hero-cover-habits {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(18, 32, 24, 0.95) 50%, rgba(52, 211, 153, 0.09) 100%), #142419;
+  border-color: rgba(52, 211, 153, 0.2);
+}
+body[data-theme="dark"] .hero-cover-habits .cover-orb-1 { background: rgba(52, 211, 153, 0.25); }
+body[data-theme="dark"] .hero-cover-habits .cover-orb-2 { background: rgba(16, 185, 129, 0.35); }
+body[data-theme="dark"] .hero-cover-habits h1 { color: #ecfdf5; }
+body[data-theme="dark"] .hero-cover-habits .cover-eyebrow-chip {
+  background: rgba(52, 211, 153, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.28);
+}
+body[data-theme="dark"] .hero-cover-habits .chip-dot {
+  background: #34d399;
+  box-shadow: 0 0 10px #34d399;
+}
+body[data-theme="dark"] .hero-cover-habits .cover-watermark { color: #34d399; opacity: 0.10; }
+body[data-theme="dark"] .hero-cover-habits .template-button {
+  background: #1e2c22;
+  border-color: rgba(52, 211, 153, 0.3);
+  color: #6ee7b7;
+}
+body[data-theme="dark"] .hero-cover-habits .template-button:hover {
+  background: #26382b;
+  border-color: #34d399;
+}
+
+/* 3. Dark Insights */
+body[data-theme="dark"] .hero-cover-insights {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.24) 0%, rgba(22, 24, 44, 0.95) 50%, rgba(168, 85, 247, 0.12) 100%), #16182c;
+  border-color: rgba(165, 180, 252, 0.2);
+}
+body[data-theme="dark"] .hero-cover-insights .cover-orb-1 { background: rgba(165, 180, 252, 0.25); }
+body[data-theme="dark"] .hero-cover-insights .cover-orb-2 { background: rgba(192, 132, 252, 0.28); }
+body[data-theme="dark"] .hero-cover-insights h1 { color: #eef2ff; }
+body[data-theme="dark"] .hero-cover-insights .cover-eyebrow-chip {
+  background: rgba(165, 180, 252, 0.16);
+  color: #a5b4fc;
+  border-color: rgba(165, 180, 252, 0.28);
+}
+body[data-theme="dark"] .hero-cover-insights .chip-dot {
+  background: #818cf8;
+  box-shadow: 0 0 10px #818cf8;
+}
+body[data-theme="dark"] .hero-cover-insights .cover-watermark { color: #818cf8; opacity: 0.10; }
+body[data-theme="dark"] .hero-cover-insights .range-pill {
+  background: #1f233f;
+  border-color: rgba(165, 180, 252, 0.25);
+  color: #c7d2fe;
+}
+body[data-theme="dark"] .hero-cover-insights .range-pill:hover {
+  border-color: #818cf8;
+  background: #272d50;
+}
+
+/* 4. Dark Journal */
+body[data-theme="dark"] .hero-cover-journal {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22) 0%, rgba(38, 28, 20, 0.95) 50%, rgba(244, 63, 94, 0.10) 100%), #261c14;
+  border-color: rgba(251, 191, 36, 0.2);
+}
+body[data-theme="dark"] .hero-cover-journal .cover-orb-1 { background: rgba(253, 224, 71, 0.25); }
+body[data-theme="dark"] .hero-cover-journal .cover-orb-2 { background: rgba(251, 146, 60, 0.28); }
+body[data-theme="dark"] .hero-cover-journal h1 { color: #fffbeb; }
+body[data-theme="dark"] .hero-cover-journal .cover-eyebrow-chip {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde047;
+  border-color: rgba(251, 191, 36, 0.28);
+}
+body[data-theme="dark"] .hero-cover-journal .chip-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 10px #f59e0b;
+}
+body[data-theme="dark"] .hero-cover-journal .cover-watermark { color: #f59e0b; opacity: 0.10; }
+body[data-theme="dark"] .hero-cover-journal .journal-stat-pill {
+  background: #2f2219;
+  border-color: rgba(251, 191, 36, 0.22);
+  color: #fef3c7;
+}
+body[data-theme="dark"] .hero-cover-journal .journal-stat-pill:hover {
+  border-color: #f59e0b;
+  background: #3b2a1f;
+}
+
+/* ==========================================================================
+   RESPONSIVE OPTIMIZATIONS
+   ========================================================================== */
+@media (max-width: 690px) {
+  .hero-cover-card {
+    padding: 20px 18px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+  }
+  .cover-main-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .cover-texts h1 {
+    font-size: 30px;
+  }
+  .cover-texts .subtitle {
+    font-size: 14px;
+    max-width: 100%;
+  }
+  .cover-watermark {
+    font-size: 90px;
+    right: 12px;
+    top: 25px;
+    transform: none;
+  }
+  .hero-cover-card:hover .cover-watermark {
+    transform: rotate(8deg);
+  }
+  .cover-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
