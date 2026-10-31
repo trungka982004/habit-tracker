@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="i18n.css" />
   <link rel="stylesheet" href="header-covers.css?v=1" />
   <link rel="stylesheet" href="ui-enhancements.css?v=1" />
+  <link rel="stylesheet" href="interactive-guide.css" />
   <script src="display-preferences.js?v=1"></script>
   <script src="i18n.js?v=2"></script>
 </head>
@@ -90,6 +91,11 @@
                 <span><strong data-i18n="nav.accountExport">Xuất dữ liệu</strong><small data-i18n="nav.accountExportSub">Tải bản sao lưu JSON</small></span>
                 <span class="profile-action-arrow">→</span>
               </button>
+              <button type="button" role="menuitem" id="profile-help-guide">
+                <span class="profile-action-icon">?</span>
+                <span><strong data-i18n="nav.helpGuide">Hướng dẫn sử dụng</strong><small data-i18n="nav.helpGuideSub">Tour tính năng & phím tắt (?)</small></span>
+                <span class="profile-action-arrow">→</span>
+              </button>
               <div class="profile-popover-divider"></div>
               <button type="button" role="menuitem" id="profile-theme">
                 <span class="profile-action-icon" id="profile-theme-icon">☾</span>
@@ -144,6 +150,11 @@
           </div>
         </div>
         <div class="topbar-right">
+          <button class="topbar-help-btn" id="help-guide-btn" type="button" aria-label="Hướng dẫn sử dụng & Phím tắt" data-i18n-attr="title:nav.helpGuideSub,aria-label:nav.helpGuide" title="Hướng dẫn sử dụng & Phím tắt (?)">
+            <span class="help-icon">?</span>
+            <span class="help-text" data-i18n="guide.topbarBtn">Hướng dẫn</span>
+            <kbd class="help-kbd">?</kbd>
+          </button>
           <button class="lang-switch-btn" id="lang-switch-btn" type="button" aria-label="Chuyển ngôn ngữ / Switch language" title="Chuyển đổi Tiếng Việt / English"><span class="lang-flag">🇻🇳</span> <span class="lang-text">VI</span></button>
           <button class="workspace-add" id="create-workspace" aria-label="Create workspace" data-i18n-attr="title:nav.createWorkspace,aria-label:nav.createWorkspace" title="Tạo không gian làm việc">＋</button>
           <button class="icon-button" aria-label="Notifications" data-i18n-attr="aria-label:nav.notifications">♧<i></i></button>
@@ -837,5 +848,6 @@
   <dialog id="autopsy-dialog" class="autopsy-dialog" aria-labelledby="autopsy-dialog-title"><div class="dialog-content"><div class="dialog-head"><div><span class="dialog-eyebrow" data-i18n="dialog.autopsyEyebrow">NGÀY NGHỈ & PHỤC HỒI</span><h2 id="autopsy-dialog-title" data-i18n="dialog.autopsyTitle">Hôm nay bạn cần nghỉ ngơi?</h2></div><button type="button" class="autopsy-dialog-close" id="autopsy-dialog-close" aria-label="Close dialog">✕</button></div><p class="autopsy-dialog-subtitle" data-i18n="dialog.autopsySubtitle">Thấu hiểu trở ngại là cách nhanh nhất để xây dựng sự kiên trì lâu dài.</p><div class="autopsy-target-preview" id="autopsy-target-preview"></div><div id="autopsy-elastic-container"></div><div class="autopsy-section-title" data-i18n="dialog.autopsyWhatCameUp">Hôm nay bạn gặp trở ngại gì?</div><div class="autopsy-reasons-grid" id="autopsy-reasons-grid"></div><div class="autopsy-note-field"><label for="autopsy-note" data-i18n="dialog.autopsyNoteLabel">Thêm ghi chú ngắn (tùy chọn)</label><input type="text" id="autopsy-note" maxlength="200" data-i18n-attr="placeholder:dialog.autopsyNotePlaceholder" placeholder="Ví dụ: Bận đột xuất, thấy mệt mỏi..."></div><div class="autopsy-dialog-actions"><button type="button" class="autopsy-quick-skip-btn" id="autopsy-quick-skip-btn" data-i18n="dialog.autopsySkipWithoutReason">Bỏ qua không cần lý do</button><button type="button" class="autopsy-save-btn" id="autopsy-save-btn" data-i18n="dialog.autopsySaveBtn">Ghi nhận ngày nghỉ ✓</button></div></div></dialog>
   <dialog id="habit-debt-dialog" class="debt-dialog" aria-labelledby="debt-dialog-title"><div class="debt-dialog-content"><div class="debt-dialog-head"><div><span class="dialog-eyebrow" data-i18n="dialog.debtEyebrow">PHÒNG CẤP CỨU CHUỖI & PHỤC HỒI</span><h2 id="debt-dialog-title" data-i18n="dialog.debtTitle">Phục hồi chuỗi thói quen của bạn</h2></div><button type="button" class="debt-dialog-close" id="debt-dialog-close" aria-label="Close dialog">✕</button></div><p class="autopsy-dialog-subtitle" data-i18n="dialog.debtSubtitle">Cuộc sống luôn có bất ngờ. Hãy phục hồi các thói quen bị lỡ trong 48 giờ qua bằng Khiên bảo hiểm hoặc Thử thách bù đắp.</p><div class="debt-items-list" id="debt-items-list"></div></div></dialog>
   <script type="module" src="app.js?v=10"></script>
+  <script src="interactive-guide.js"></script>
 </body>
 </html>
