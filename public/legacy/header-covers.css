@@ -10,7 +10,7 @@
 /* Base Cover Card */
 .hero-cover-card {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 20px;
   padding: 26px 32px;
   margin-bottom: 28px;
@@ -42,6 +42,7 @@
   inset: 0;
   pointer-events: none;
   overflow: hidden;
+  border-radius: inherit;
   z-index: 1;
 }
 
@@ -647,6 +648,265 @@ body[data-theme="dark"] .hero-cover-settings .settings-search kbd {
   background: rgba(30, 41, 59, 0.8);
   border-color: rgba(56, 189, 248, 0.2);
   color: #94a3b8;
+}
+
+/* ==========================================================================
+   HEADER COVER INTERACTIVE DROPDOWNS
+   ========================================================================== */
+.header-dropdown-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  z-index: 25;
+}
+
+.header-dropdown-trigger {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 38px !important;
+  padding: 0 14px 0 13px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1.5px solid rgba(0, 0, 0, 0.1) !important;
+  color: var(--ink, #252d24) !important;
+  font: 700 12.5px var(--font) !important;
+  letter-spacing: 0.5px !important;
+  text-transform: uppercase !important;
+  cursor: pointer !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  white-space: nowrap !important;
+  user-select: none !important;
+}
+
+.header-dropdown-trigger .btn-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.header-dropdown-trigger .chevron {
+  font-size: 11px;
+  color: #7b8875;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
+  margin-left: 2px;
+}
+
+.header-dropdown-trigger:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.header-dropdown-trigger[aria-expanded="true"] .chevron,
+.header-dropdown-trigger.active .chevron {
+  transform: rotate(180deg);
+}
+
+/* Theme variants for triggers */
+.hero-cover-overview .header-dropdown-trigger {
+  border-color: rgba(82, 108, 86, 0.28) !important;
+  color: #27362a !important;
+}
+.hero-cover-overview .header-dropdown-trigger:hover,
+.hero-cover-overview .header-dropdown-trigger[aria-expanded="true"] {
+  border-color: #526c56 !important;
+  color: #19271c !important;
+  box-shadow: 0 6px 18px rgba(82, 108, 86, 0.15) !important;
+}
+.hero-cover-overview .header-dropdown-trigger .btn-icon {
+  color: #526c56;
+}
+
+.hero-cover-insights .header-dropdown-trigger {
+  border-color: rgba(99, 102, 241, 0.3) !important;
+  color: #3730a3 !important;
+}
+.hero-cover-insights .header-dropdown-trigger:hover,
+.hero-cover-insights .header-dropdown-trigger[aria-expanded="true"] {
+  border-color: #6366f1 !important;
+  color: #1e1b4b !important;
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.18) !important;
+}
+.hero-cover-insights .header-dropdown-trigger .chevron {
+  color: #6366f1;
+}
+
+/* Dropdown Menu Container */
+.header-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  min-width: 195px;
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 18px 45px -8px rgba(18, 28, 20, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.04) !important;
+  padding: 6px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  animation: headerDropIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: top right;
+}
+
+.header-dropdown-menu[hidden] {
+  display: none !important;
+}
+
+@keyframes headerDropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Dropdown Menu Items */
+.header-dropdown-item {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #3b453a;
+  font: 600 13px var(--font);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  text-align: left;
+}
+
+.header-dropdown-item:hover {
+  background: rgba(82, 108, 86, 0.08);
+  color: #1a261c;
+}
+
+.header-dropdown-item .item-icon {
+  width: 20px;
+  font-size: 14px;
+  text-align: center;
+  color: #62745e;
+  flex-shrink: 0;
+}
+
+.header-dropdown-item .item-text {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.header-dropdown-item .item-check {
+  font-size: 13px;
+  font-weight: 700;
+  color: transparent;
+  flex-shrink: 0;
+}
+
+.header-dropdown-item.active {
+  background: rgba(82, 108, 86, 0.12);
+  color: #27401f;
+  font-weight: 700;
+}
+
+.header-dropdown-item.active .item-check {
+  color: #526c56;
+}
+
+.hero-cover-insights .header-dropdown-item:hover {
+  background: rgba(99, 102, 241, 0.08);
+  color: #1e1b4b;
+}
+
+.hero-cover-insights .header-dropdown-item.active {
+  background: rgba(99, 102, 241, 0.12);
+  color: #3730a3;
+}
+
+.hero-cover-insights .header-dropdown-item.active .item-check {
+  color: #6366f1;
+}
+
+/* Dark mode for dropdowns */
+body[data-theme="dark"] .header-dropdown-trigger {
+  background: rgba(22, 30, 24, 0.88) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  color: #e5ede3 !important;
+}
+
+body[data-theme="dark"] .hero-cover-overview .header-dropdown-trigger {
+  border-color: rgba(216, 240, 135, 0.25) !important;
+  color: #d8f087 !important;
+}
+
+body[data-theme="dark"] .hero-cover-overview .header-dropdown-trigger:hover,
+body[data-theme="dark"] .hero-cover-overview .header-dropdown-trigger[aria-expanded="true"] {
+  border-color: #d8f087 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
+}
+
+body[data-theme="dark"] .hero-cover-overview .header-dropdown-trigger .btn-icon {
+  color: #d8f087;
+}
+
+body[data-theme="dark"] .hero-cover-insights .header-dropdown-trigger {
+  border-color: rgba(165, 180, 252, 0.25) !important;
+  color: #c7d2fe !important;
+}
+
+body[data-theme="dark"] .hero-cover-insights .header-dropdown-trigger:hover,
+body[data-theme="dark"] .hero-cover-insights .header-dropdown-trigger[aria-expanded="true"] {
+  border-color: #818cf8 !important;
+  color: #eef2ff !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
+}
+
+body[data-theme="dark"] .header-dropdown-menu {
+  background: rgba(24, 32, 25, 0.96) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+}
+
+body[data-theme="dark"] .hero-cover-insights .header-dropdown-menu {
+  background: rgba(22, 25, 45, 0.96) !important;
+  border-color: rgba(165, 180, 252, 0.18) !important;
+}
+
+body[data-theme="dark"] .header-dropdown-item {
+  color: #d8dfd5;
+}
+
+body[data-theme="dark"] .header-dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+body[data-theme="dark"] .header-dropdown-item.active {
+  background: rgba(216, 240, 135, 0.15);
+  color: #d8f087;
+}
+
+body[data-theme="dark"] .header-dropdown-item.active .item-check {
+  color: #d8f087;
+}
+
+body[data-theme="dark"] .hero-cover-insights .header-dropdown-item.active {
+  background: rgba(129, 140, 248, 0.18);
+  color: #c7d2fe;
+}
+
+body[data-theme="dark"] .hero-cover-insights .header-dropdown-item.active .item-check {
+  color: #a5b4fc;
 }
 
 /* ==========================================================================

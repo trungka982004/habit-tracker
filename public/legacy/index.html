@@ -168,7 +168,30 @@
               <p class="subtitle" data-i18n="overview.subtitle">Từng bước nhỏ mỗi ngày sẽ tạo nên sự thay đổi phi thường.</p>
             </div>
             <div class="cover-actions">
-              <button class="date-button" id="date-button"><span>▦</span> <span data-i18n="overview.today">Hôm nay</span> <span class="chevron">⌄</span></button>
+              <div class="header-dropdown-wrap" id="date-dropdown-wrap">
+                <button class="date-button header-dropdown-trigger" id="date-button" type="button" aria-haspopup="listbox" aria-expanded="false" title="Chọn mốc thời gian">
+                  <span class="btn-icon">▦</span>
+                  <span id="date-button-text" data-i18n="overview.today">Hôm nay</span>
+                  <span class="chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div class="header-dropdown-menu" id="date-dropdown-menu" role="listbox" hidden>
+                  <button type="button" class="header-dropdown-item active" data-date-filter="today" role="option" aria-selected="true">
+                    <span class="item-icon">▦</span>
+                    <span class="item-text" data-i18n="overview.today">Hôm nay</span>
+                    <span class="item-check">✓</span>
+                  </button>
+                  <button type="button" class="header-dropdown-item" data-date-filter="yesterday" role="option" aria-selected="false">
+                    <span class="item-icon">◷</span>
+                    <span class="item-text" data-i18n="overview.yesterday">Hôm qua</span>
+                    <span class="item-check">✓</span>
+                  </button>
+                  <button type="button" class="header-dropdown-item" data-date-filter="thisWeek" role="option" aria-selected="false">
+                    <span class="item-icon">▥</span>
+                    <span class="item-text" data-i18n="overview.thisWeek">Tuần này</span>
+                    <span class="item-check">✓</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </header>
@@ -320,7 +343,34 @@
                 <p class="subtitle" data-i18n="insights.subtitle">Mỗi lần hoàn thành là một minh chứng bạn đang nỗ lực mỗi ngày.</p>
               </div>
               <div class="cover-actions">
-                <span class="range-pill"><span data-i18n="insights.last7Days">7 NGÀY QUA</span> <span>⌄</span></span>
+                <div class="header-dropdown-wrap" id="insights-range-wrap">
+                  <button type="button" class="range-pill header-dropdown-trigger" id="insights-range-button" aria-haspopup="listbox" aria-expanded="false" title="Chọn khoảng thời gian phân tích">
+                    <span id="insights-range-text" data-i18n="insights.last7Days">7 NGÀY QUA</span>
+                    <span class="chevron" aria-hidden="true">⌄</span>
+                  </button>
+                  <div class="header-dropdown-menu" id="insights-range-menu" role="listbox" hidden>
+                    <button type="button" class="header-dropdown-item active" data-range="7" role="option" aria-selected="true">
+                      <span class="item-icon">⚡</span>
+                      <span class="item-text" data-i18n="insights.last7Days">7 NGÀY QUA</span>
+                      <span class="item-check">✓</span>
+                    </button>
+                    <button type="button" class="header-dropdown-item" data-range="30" role="option" aria-selected="false">
+                      <span class="item-icon">📈</span>
+                      <span class="item-text" data-i18n="insights.last30Days">30 NGÀY QUA</span>
+                      <span class="item-check">✓</span>
+                    </button>
+                    <button type="button" class="header-dropdown-item" data-range="90" role="option" aria-selected="false">
+                      <span class="item-icon">🏆</span>
+                      <span class="item-text" data-i18n="insights.last90Days">90 NGÀY QUA</span>
+                      <span class="item-check">✓</span>
+                    </button>
+                    <button type="button" class="header-dropdown-item" data-range="all" role="option" aria-selected="false">
+                      <span class="item-icon">✦</span>
+                      <span class="item-text" data-i18n="insights.allTime">TOÀN BỘ</span>
+                      <span class="item-check">✓</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </header>

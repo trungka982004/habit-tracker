@@ -43,6 +43,8 @@
 
       // Overview Page
       'overview.today': 'Hôm nay',
+      'overview.yesterday': 'Hôm qua',
+      'overview.thisWeek': 'Tuần này',
       'overview.greeting': 'Khởi đầu tươi mới, {name}',
       'overview.subtitle': 'Từng bước nhỏ mỗi ngày sẽ tạo nên sự thay đổi phi thường.',
       'overview.dailyProgress': 'Tiến độ hôm nay',
@@ -141,6 +143,9 @@
       'insights.title': 'Phân tích chuyên sâu',
       'insights.subtitle': 'Mỗi lần hoàn thành là một minh chứng bạn đang nỗ lực mỗi ngày.',
       'insights.last7Days': '7 NGÀY QUA',
+      'insights.last30Days': '30 NGÀY QUA',
+      'insights.last90Days': '90 NGÀY QUA',
+      'insights.allTime': 'TOÀN BỘ',
       'insights.tabOverview': 'Tổng quan',
       'insights.tabPerformance': 'Hiệu suất',
       'insights.tabResilience': 'Phục hồi',
@@ -546,6 +551,9 @@
       'toast.allCaughtUp': 'Bạn đã hoàn thành mọi thứ! Hãy tiếp tục duy trì đà tiến.',
       'toast.proComingSoon': 'Nhiều tính năng hấp dẫn — Gói Pro sắp ra mắt.',
       'toast.viewingToday': 'Bạn đang xem các thói quen hôm nay. Từng ngày một.',
+      'toast.viewingYesterday': 'Bạn đang xem các thói quen ngày hôm qua.',
+      'toast.viewingThisWeek': 'Bạn đang xem tổng quan tuần này.',
+      'toast.rangeUpdated': 'Đã chuyển phạm vi phân tích: {range}',
       'toast.sidebarClosed': 'Đã đóng thanh điều hướng',
       'toast.sidebarOpened': 'Đã mở thanh điều hướng',
 
@@ -795,6 +803,8 @@
 
       // Overview Page
       'overview.today': 'Today',
+      'overview.yesterday': 'Yesterday',
+      'overview.thisWeek': 'This week',
       'overview.greeting': 'A fresh start, {name}',
       'overview.subtitle': 'Small steps, repeated daily, lead to remarkable change.',
       'overview.dailyProgress': 'Daily progress',
@@ -893,6 +903,9 @@
       'insights.title': 'Your insights',
       'insights.subtitle': "Every check-in is a little proof that you're showing up.",
       'insights.last7Days': 'LAST 7 DAYS',
+      'insights.last30Days': 'LAST 30 DAYS',
+      'insights.last90Days': 'LAST 90 DAYS',
+      'insights.allTime': 'ALL TIME',
       'insights.tabOverview': 'Overview',
       'insights.tabPerformance': 'Performance',
       'insights.tabResilience': 'Resilience',
@@ -1298,6 +1311,9 @@
       'toast.allCaughtUp': "You're all caught up. Keep your momentum going!",
       'toast.proComingSoon': 'More room to grow — Pro is coming soon.',
       'toast.viewingToday': "You're viewing today's habits. One day at a time.",
+      'toast.viewingYesterday': "You're viewing yesterday's habits.",
+      'toast.viewingThisWeek': "You're viewing this week's overview.",
+      'toast.rangeUpdated': 'Analysis range updated: {range}',
       'toast.sidebarClosed': 'Sidebar closed',
       'toast.sidebarOpened': 'Sidebar opened',
 

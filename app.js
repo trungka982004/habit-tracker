@@ -3213,8 +3213,127 @@ function render() {
   persist();
 }
 
-updateTopDates();
-$('#date-button').addEventListener('click', () => showToast(t('toast.viewingToday')));
+// Header Cover Dropdown Menus (Overview Date & Insights Range)
+function setupHeaderDropdowns() {
+  const dateButton = $('#date-button');
+  const dateMenu = $('#date-dropdown-menu');
+  const dateButtonText = $('#date-button-text');
+  const todayLabel = $('#today-label');
+
+  const insightsRangeButton = $('#insights-range-button');
+  const insightsRangeMenu = $('#insights-range-menu');
+  const insightsRangeText = $('#insights-range-text');
+
+  function closeAllHeaderDropdowns() {
+    if (dateMenu && !dateMenu.hidden) {
+      dateMenu.hidden = true;
+      dateButton?.setAttribute('aria-expanded', 'false');
+      dateButton?.classList.remove('active');
+    }
+    if (insightsRangeMenu && !insightsRangeMenu.hidden) {
+      insightsRangeMenu.hidden = true;
+      insightsRangeButton?.setAttribute('aria-expanded', 'false');
+      insightsRangeButton?.classList.remove('active');
+    }
+  }
+
+  // Date Dropdown toggle & selection
+  if (dateButton && dateMenu) {
+    dateButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = dateMenu.hidden;
+      closeAllHeaderDropdowns();
+      if (willOpen) {
+        dateMenu.hidden = false;
+        dateButton.setAttribute('aria-expanded', 'true');
+        dateButton.classList.add('active');
+      }
+    });
+
+    dateMenu.querySelectorAll('.header-dropdown-item').forEach((item) => {
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const filter = item.dataset.dateFilter;
+        dateMenu.querySelectorAll('.header-dropdown-item').forEach((btn) => {
+          btn.classList.toggle('active', btn === item);
+          btn.setAttribute('aria-selected', btn === item ? 'true' : 'false');
+        });
+
+        if (filter === 'yesterday') {
+          if (dateButtonText) dateButtonText.textContent = t('overview.yesterday');
+          if (todayLabel) todayLabel.textContent = (t('overview.yesterday') || 'Hôm qua').toUpperCase();
+          showToast(t('toast.viewingYesterday'));
+        } else if (filter === 'thisWeek') {
+          if (dateButtonText) dateButtonText.textContent = t('overview.thisWeek');
+          if (todayLabel) todayLabel.textContent = (t('overview.thisWeek') || 'Tuần này').toUpperCase();
+          showToast(t('toast.viewingThisWeek'));
+        } else {
+          if (dateButtonText) dateButtonText.textContent = t('overview.today');
+          if (todayLabel) todayLabel.textContent = (t('nav.today') || 'Hôm nay').toUpperCase();
+          showToast(t('toast.viewingToday'));
+        }
+        closeAllHeaderDropdowns();
+      });
+    });
+  }
+
+  // Insights Range Dropdown toggle & selection
+  if (insightsRangeButton && insightsRangeMenu) {
+    insightsRangeButton.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = insightsRangeMenu.hidden;
+      closeAllHeaderDropdowns();
+      if (willOpen) {
+        insightsRangeMenu.hidden = false;
+        insightsRangeButton.setAttribute('aria-expanded', 'true');
+        insightsRangeButton.classList.add('active');
+      }
+    });
+
+    insightsRangeMenu.querySelectorAll('.header-dropdown-item').forEach((item) => {
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const range = item.dataset.range;
+        insightsRangeMenu.querySelectorAll('.header-dropdown-item').forEach((btn) => {
+          btn.classList.toggle('active', btn === item);
+          btn.setAttribute('aria-selected', btn === item ? 'true' : 'false');
+        });
+
+        let labelText = '';
+        if (range === '30') {
+          labelText = t('insights.last30Days');
+        } else if (range === '90') {
+          labelText = t('insights.last90Days');
+        } else if (range === 'all') {
+          labelText = t('insights.allTime');
+        } else {
+          labelText = t('insights.last7Days');
+        }
+
+        if (insightsRangeText) {
+          insightsRangeText.textContent = labelText;
+        }
+        showToast(t('toast.rangeUpdated', { range: labelText }));
+        closeAllHeaderDropdowns();
+      });
+    });
+  }
+
+  // Global dismiss listeners
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#date-dropdown-wrap') && !e.target.closest('#insights-range-wrap')) {
+      closeAllHeaderDropdowns();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAllHeaderDropdowns();
+    }
+  });
+}
+
+setupHeaderDropdowns();
 $('#upgrade-button').addEventListener('click', () => showToast(t('toast.proComingSoon')));
 $('.icon-button').addEventListener('click', () => showToast(t('toast.allCaughtUp')));
 
