@@ -70,8 +70,8 @@
           <button id="upgrade-button" type="button"><span data-i18n="nav.proBtn">Khám phá Pro</span> <span>→</span></button>
         </div>
         <div class="profile">
-          <span class="avatar profile-initials">A</span>
-          <span class="profile-meta"><strong class="profile-name">Alex Morgan</strong><small data-i18n="nav.freePlan">Gói miễn phí</small></span>
+          <span class="avatar profile-initials">M</span>
+          <span class="profile-meta"><strong class="profile-name">Mika</strong><small data-i18n="nav.freePlan">Gói miễn phí</small></span>
           <div class="profile-menu-wrap">
             <button class="profile-menu" id="profile-menu-button" aria-label="Profile menu" aria-haspopup="menu" aria-expanded="false">···</button>
             <div class="profile-popover" id="profile-popover" role="menu" aria-label="Profile shortcuts" hidden>
@@ -160,7 +160,40 @@
           <button class="icon-button" aria-label="Notifications" data-i18n-attr="aria-label:nav.notifications">♧<i></i></button>
           <span class="top-date" id="top-date"></span>
           <span class="sync-status" id="mongo-sync-status" role="status" aria-live="polite" data-i18n="nav.syncConnecting">Đang kết nối…</span>
-          <button class="mobile-avatar profile-initials">A</button>
+                    <div class="topbar-menu-wrap" id="topbar-menu-wrap">
+            <button class="topbar-menu-btn" id="topbar-menu-btn" type="button" aria-label="Menu thanh công cụ / Toolbar menu" aria-haspopup="menu" aria-expanded="false" title="Menu thanh công cụ / Toolbar menu">
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="1.5"></circle>
+                <circle cx="19" cy="12" r="1.5"></circle>
+                <circle cx="5" cy="12" r="1.5"></circle>
+              </svg>
+            </button>
+            <div class="topbar-menu-popover" id="topbar-menu-popover" role="menu" aria-label="Toolbar menu" hidden>
+              <div class="topbar-menu-label" data-i18n="nav.quickMenu">TÙY CHỌN THANH CÔNG CỤ</div>
+              <button type="button" role="menuitem" id="topbar-menu-guide">
+                <span class="topbar-menu-icon">?</span>
+                <span><strong data-i18n="nav.helpGuide">Hướng dẫn sử dụng</strong><small data-i18n="nav.helpGuideSub">Tour tính năng & phím tắt (?)</small></span>
+              </button>
+              <button type="button" role="menuitem" id="topbar-menu-lang">
+                <span class="topbar-menu-icon" id="topbar-menu-lang-flag">🇻🇳</span>
+                <span><strong data-i18n="nav.switchLanguage">Chuyển ngôn ngữ</strong><small id="topbar-menu-lang-label">Tiếng Việt</small></span>
+              </button>
+              <button type="button" role="menuitem" id="topbar-menu-workspace">
+                <span class="topbar-menu-icon">＋</span>
+                <span><strong data-i18n="nav.newWorkspace">Không gian mới</strong><small data-i18n="dialog.workspaceCopy">Tạo không gian làm việc</small></span>
+              </button>
+              <button type="button" role="menuitem" id="topbar-menu-notif">
+                <span class="topbar-menu-icon">♧</span>
+                <span><strong data-i18n="nav.notifications">Thông báo</strong><small data-i18n="toast.allCaughtUp">Đã xem hết thông báo</small></span>
+              </button>
+              <div class="topbar-menu-divider"></div>
+              <div class="topbar-menu-footer-info">
+                <span id="topbar-menu-date" class="topbar-menu-date"></span>
+                <span id="topbar-menu-sync" class="topbar-menu-sync"></span>
+              </div>
+            </div>
+          </div>
+          <button class="mobile-avatar profile-initials">M</button>
         </div>
       </header>
       <div class="content-wrap">
@@ -175,7 +208,7 @@
           <div class="cover-main-content">
             <div class="cover-texts">
               <div class="cover-eyebrow-chip"><span class="chip-dot"></span><span class="eyebrow" id="today-label">HÔM NAY</span></div>
-              <h1><span data-i18n="overview.greeting" data-i18n-html="overview.greeting">Khởi đầu tươi mới, Alex</span> <span class="wave">✳</span></h1>
+              <h1><span data-i18n="overview.greeting" data-i18n-html="overview.greeting">Khởi đầu tươi mới, Mika</span> <span class="wave">✳</span></h1>
               <p class="subtitle" data-i18n="overview.subtitle">Từng bước nhỏ mỗi ngày sẽ tạo nên sự thay đổi phi thường.</p>
             </div>
             <div class="cover-actions">
@@ -690,7 +723,7 @@
 
               <section class="settings-panel" id="settings-panel-profile" role="tabpanel" aria-labelledby="settings-tab-profile" data-settings-panel="profile">
                 <div class="settings-section-heading"><div><h2 data-i18n="settings.profileTitle">Hồ sơ của bạn</h2><p data-i18n="settings.profileSubtitle">Cập nhật thông tin hiển thị trên Habitual.</p></div><span class="settings-icon" aria-hidden="true">☺</span></div>
-                <div class="profile-hero setting-item" data-keywords="avatar initials account"><span class="profile-preview-avatar" id="profile-preview-initials">AM</span><span class="profile-hero-text"><strong id="profile-preview-name">Alex Morgan</strong><small id="profile-preview-email">Thêm địa chỉ email</small><span class="profile-hero-chips"><span class="profile-chip" id="profile-workspace-count">1 không gian</span><span class="profile-chip" id="profile-habit-count">0 thói quen</span></span></span><span class="profile-preview-tag">CÁ NHÂN</span></div>
+                <div class="profile-hero setting-item" data-keywords="avatar initials account"><span class="profile-preview-avatar" id="profile-preview-initials">M</span><span class="profile-hero-text"><strong id="profile-preview-name">Mika</strong><small id="profile-preview-email">mika@example.com</small><span class="profile-hero-chips"><span class="profile-chip" id="profile-workspace-count">1 không gian</span><span class="profile-chip" id="profile-habit-count">0 thói quen</span></span></span><span class="profile-preview-tag">CÁ NHÂN</span></div>
                 <form id="profile-form" class="settings-group" novalidate>
                   <div class="settings-group-title" data-i18n="settings.personalDetails">Thông tin cá nhân</div>
                   <div class="settings-form-grid">

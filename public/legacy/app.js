@@ -7,13 +7,7 @@ import { getStreakInsuranceSettings, getHabitDebts, applyInsuranceShield, redeem
 import { analyzeHabitCorrelations, getSequentialRoutineChain, getActiveHabitChain } from './correlation.js';
 const t = (key, params) => (window.HabitualI18n ? window.HabitualI18n.t(key, params) : key);
 const isViLang = () => (window.HabitualI18n ? window.HabitualI18n.getLanguage() === 'vi' : true);
-const initialHabits = [
-  { id: 'water', name: 'Drink 8 glasses of water', category: 'wellness', goal: '8 glasses', microGoal: 'Drink 1 glass of water', emoji: '💧', tint: '#edf5f4', streak: 0 },
-  { id: 'meditate', name: 'Morning meditation', category: 'mindfulness', goal: '10 min', microGoal: 'Take 3 mindful breaths', afterHabitId: 'water', emoji: '☀️', tint: '#fff4e6', streak: 0 },
-  { id: 'read', name: 'Read a few pages', category: 'learning', goal: '20 pages', microGoal: 'Read 1 single page', afterHabitId: 'meditate', emoji: '📖', tint: '#f3edfa', streak: 0 },
-  { id: 'move', name: 'Move your body', category: 'fitness', goal: '30 min', microGoal: '1 min gentle stretch', afterHabitId: 'read', emoji: '🌱', tint: '#edf3e8', streak: 0 },
-  { id: 'journal', name: 'Write in your journal', category: 'mindfulness', goal: '5 min', microGoal: 'Write 1 short sentence', afterHabitId: 'move', emoji: '✍️', tint: '#f9edf0', streak: 0 }
-];
+const initialHabits = [];
 const categoryIcons = { wellness: '💧', mindfulness: '☀️', learning: '📖', fitness: '🌱', lifestyle: '✨' };
 const categoryColors = { wellness: '#edf5f4', mindfulness: '#fff4e6', learning: '#f3edfa', fitness: '#edf3e8', lifestyle: '#f6eff9' };
 const routineTemplates = [
@@ -98,7 +92,7 @@ if (!workspaceStore || !Array.isArray(workspaceStore.workspaces) || !workspaceSt
   if (legacyImportRequested && localStorage.getItem('habitual-state-v1')) importedLegacyLocalData = true;
   workspaceStore = { activeId: 'personal', workspaces: [{ id: 'personal', name: 'Personal', state: previousState }] };
 }
-if (!workspaceStore.profile || typeof workspaceStore.profile !== 'object' || (importedLegacyLocalData && workspaceStore.profile.name === 'Alex Morgan')) workspaceStore.profile = { name: authSession.user.name, email: authSession.user.email };
+if (!workspaceStore.profile || typeof workspaceStore.profile !== 'object' || (importedLegacyLocalData && workspaceStore.profile.name === 'Mika')) workspaceStore.profile = { name: authSession.user.name, email: authSession.user.email };
 function normalizeState(value) {
   const result = value && typeof value === 'object' ? value : {};
   if (!Array.isArray(result.habits)) result.habits = initialHabits.map((habit) => ({ ...habit }));
@@ -180,6 +174,7 @@ function setMongoSyncStatus(message, status = 'ready') {
   if (!label) return;
   label.textContent = message;
   label.dataset.status = status;
+  const syncMenuSpan = $('#topbar-menu-sync'); if (syncMenuSpan) syncMenuSpan.textContent = message;
   if (lastSuccessfulSync) label.title = `Last successful sync: ${new Date(lastSuccessfulSync).toLocaleString()}`;
 }
 
@@ -240,7 +235,7 @@ function mergeWorkspaceStores(localStore, remoteStore) {
   });
   return {
     activeId: workspaces.has(localStore.activeId) ? localStore.activeId : remoteStore.activeId,
-    profile: localStore.profile?.name && localStore.profile.name !== 'Alex Morgan' ? localStore.profile : remoteStore.profile,
+    profile: localStore.profile?.name && localStore.profile.name !== 'Mika' ? localStore.profile : remoteStore.profile,
     workspaces: [...workspaces.values()],
   };
 }
@@ -343,6 +338,86 @@ async function initializeMongoSync() {
     scheduleMongoRetry(initializeMongoSync);
   } finally { mongoInitBusy = false; }
 }
+
+// Wire up Topbar Responsive Menubar Dropdown
+const topbarMenuBtn = $('#topbar-menu-btn');
+const topbarMenuPopover = $('#topbar-menu-popover');
+
+function updateTopbarMenuInfo() {
+  const isVi = isViLang();
+  const flagSpan = $('#topbar-menu-lang-flag');
+  const labelSmall = $('#topbar-menu-lang-label');
+  if (flagSpan) flagSpan.textContent = isVi ? '🇻🇳' : '🇬🇧';
+  if (labelSmall) labelSmall.textContent = isVi ? 'Tiếng Việt (Bấm để đổi)' : 'English (Click to switch)';
+
+  const dateSpan = $('#topbar-menu-date');
+  if (dateSpan) dateSpan.textContent = $('#top-date')?.textContent || '';
+
+  const syncSpan = $('#topbar-menu-sync');
+  if (syncSpan) syncSpan.textContent = $('#mongo-sync-status')?.textContent || '';
+}
+
+if (topbarMenuBtn && topbarMenuPopover) {
+  topbarMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isExpanded = topbarMenuBtn.getAttribute('aria-expanded') === 'true';
+    if (isExpanded) {
+      topbarMenuPopover.hidden = true;
+      topbarMenuBtn.setAttribute('aria-expanded', 'false');
+    } else {
+      updateTopbarMenuInfo();
+      $('#profile-popover')?.setAttribute('hidden', '');
+      $('#profile-menu-button')?.setAttribute('aria-expanded', 'false');
+      $('#workspace-popover')?.setAttribute('hidden', '');
+      $('#workspace-dropdown-trigger')?.setAttribute('aria-expanded', 'false');
+      $('#workspace-dropdown-trigger')?.classList.remove('active');
+
+      topbarMenuPopover.hidden = false;
+      topbarMenuBtn.setAttribute('aria-expanded', 'true');
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!topbarMenuPopover.hidden && !topbarMenuPopover.contains(e.target) && e.target !== topbarMenuBtn && !topbarMenuBtn.contains(e.target)) {
+      topbarMenuPopover.hidden = true;
+      topbarMenuBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !topbarMenuPopover.hidden) {
+      topbarMenuPopover.hidden = true;
+      topbarMenuBtn.setAttribute('aria-expanded', 'false');
+      topbarMenuBtn.focus();
+    }
+  });
+
+  $('#topbar-menu-guide')?.addEventListener('click', () => {
+    topbarMenuPopover.hidden = true;
+    topbarMenuBtn.setAttribute('aria-expanded', 'false');
+    $('#help-guide-btn')?.click();
+  });
+
+  $('#topbar-menu-lang')?.addEventListener('click', () => {
+    topbarMenuPopover.hidden = true;
+    topbarMenuBtn.setAttribute('aria-expanded', 'false');
+    $('#lang-switch-btn')?.click();
+  });
+
+  $('#topbar-menu-workspace')?.addEventListener('click', () => {
+    topbarMenuPopover.hidden = true;
+    topbarMenuBtn.setAttribute('aria-expanded', 'false');
+    $('#create-workspace')?.click();
+  });
+
+  $('#topbar-menu-notif')?.addEventListener('click', () => {
+    topbarMenuPopover.hidden = true;
+    topbarMenuBtn.setAttribute('aria-expanded', 'false');
+    showToast(t('toast.allCaughtUp'));
+  });
+}
+
+
 
 window.addEventListener('online', () => {
   mongoRetryCount = 0;
@@ -608,7 +683,7 @@ function capitalizeFirstLetter(str) {
 
 function getFormattedUserName() {
   const profile = workspaceStore?.profile || {};
-  const rawName = profile.name || authSession?.user?.name || 'Alex Morgan';
+  const rawName = (profile.name && profile.name !== 'Mika') ? profile.name : (authSession?.user?.name || 'Mika');
   return capitalizeFirstLetter(rawName);
 }
 window.__getHabitualUserName = getFormattedUserName;
@@ -622,18 +697,22 @@ function updateOverviewGreeting(name) {
 }
 
 function getProfileInitials(name) {
-  return String(name || 'Alex Morgan').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('') || 'A';
+  return String(name || authSession?.user?.name || 'Mika').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('') || 'M';
 }
 
 function renderProfile() {
-  const profile = workspaceStore.profile || { name: 'Alex Morgan', email: '' };
-  const rawName = profile.name || authSession?.user?.name || 'Alex Morgan';
+  const profile = workspaceStore.profile || {};
+  let rawName = profile.name;
+  if (!rawName || rawName === 'Mika') {
+    rawName = authSession?.user?.name || 'Mika';
+  }
+  const email = profile.email || authSession?.user?.email || '';
   const name = capitalizeFirstLetter(rawName);
   const initials = getProfileInitials(name);
-  if ($('#profile-name-setting')) $('#profile-name-setting').value = profile.name || name;
-  if ($('#profile-email-setting')) $('#profile-email-setting').value = profile.email || '';
+  if ($('#profile-name-setting')) $('#profile-name-setting').value = rawName;
+  if ($('#profile-email-setting')) $('#profile-email-setting').value = email;
   if ($('#profile-preview-name')) $('#profile-preview-name').textContent = name;
-  if ($('#profile-preview-email')) $('#profile-preview-email').textContent = profile.email || 'Add an email address';
+  if ($('#profile-preview-email')) $('#profile-preview-email').textContent = email || 'Add an email address';
   if ($('#profile-preview-initials')) $('#profile-preview-initials').textContent = initials;
   document.querySelectorAll('.profile-name').forEach((element) => { element.textContent = name; });
   document.querySelectorAll('.profile-initials').forEach((element) => { element.textContent = initials; });
@@ -2602,7 +2681,7 @@ $('#settings-signout')?.addEventListener('click', () => {
 });
 
 $('#profile-name-setting')?.addEventListener('input', () => {
-  const rawName = $('#profile-name-setting').value.trim() || 'Alex Morgan';
+  const rawName = $('#profile-name-setting').value.trim() || 'Mika';
   const name = capitalizeFirstLetter(rawName);
   if ($('#profile-preview-name')) $('#profile-preview-name').textContent = name;
   if ($('#profile-preview-initials')) $('#profile-preview-initials').textContent = getProfileInitials(name);
@@ -2847,7 +2926,7 @@ $('#import-file').addEventListener('change', async (event) => {
     if (!window.confirm(isFullBackup ? 'Importing this backup will replace the workspaces in this browser and MongoDB. Continue?' : 'Importing this backup will replace the current workspace data. Continue?')) return;
     if (isFullBackup) {
       workspaceStore = importedStore;
-      if (!workspaceStore.profile || typeof workspaceStore.profile !== 'object') workspaceStore.profile = { name: 'Alex Morgan', email: '' };
+      if (!workspaceStore.profile || typeof workspaceStore.profile !== 'object') workspaceStore.profile = { name: 'Mika', email: '' };
       workspaceStore.workspaces.forEach((workspace) => { workspace.state = normalizeState(workspace.state); });
       if (!workspaceStore.workspaces.some((workspace) => workspace.id === workspaceStore.activeId)) workspaceStore.activeId = workspaceStore.workspaces[0].id;
       state = workspaceStore.workspaces.find((workspace) => workspace.id === workspaceStore.activeId).state;
@@ -3202,6 +3281,7 @@ function updateTopDates() {
 
 function render() {
   updateTopDates();
+  updateTopbarMenuInfo();
   renderHabits();
   renderProgress();
   renderManagement();

@@ -71,7 +71,7 @@ function parseStore(value: unknown): WorkspaceStore | null {
   if (value.profile !== undefined && !isRecord(value.profile)) return null;
   const rawProfile = isRecord(value.profile) ? value.profile : {};
   if (Object.keys(rawProfile).some((key) => !["name", "email"].includes(key))) return null;
-  const profileName = typeof rawProfile.name === "string" && rawProfile.name.trim() ? rawProfile.name.trim() : "Alex Morgan";
+  const profileName = typeof rawProfile.name === "string" && rawProfile.name.trim() && rawProfile.name.trim() !== "Alex Morgan" ? rawProfile.name.trim() : "Mika";
   const profileEmail = typeof rawProfile.email === "string" ? rawProfile.email.trim() : "";
   if (profileName.length > 80 || profileEmail.length > 254 || (profileEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profileEmail))) return null;
   const workspaces: NormalizedWorkspace[] = [];
@@ -416,7 +416,7 @@ async function readStore(database: Db, userId: string): Promise<WorkspaceStore |
 
   return {
     activeId: workspaces.find((workspace) => workspace.active)?.legacyId ?? workspaces[0].legacyId,
-    profile: { name: profile?.name ?? "Alex Morgan", email: profile?.email ?? "" },
+    profile: { name: (profile?.name && profile.name !== "Alex Morgan") ? profile.name : "Mika", email: profile?.email ?? "" },
     workspaces: workspaces.map((workspace) => {
       const workspaceId = workspace._id;
       const workspaceHabits = habits.filter((habit) => habit.workspaceId.equals(workspaceId));

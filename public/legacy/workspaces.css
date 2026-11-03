@@ -460,3 +460,310 @@ body[data-theme="dark"] .workspace-add:hover {
     gap: 9px;
   }
 }
+
+
+/* --------------------------------------------------------------------------
+   Center Create Workspace Dialog Button
+   -------------------------------------------------------------------------- */
+#workspace-form .submit-habit {
+  margin-top: 18px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+#workspace-form .submit-habit span {
+  float: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  color: #ffffff !important;
+}
+
+#workspace-form .submit-habit span:last-child {
+  color: #d8f087 !important;
+}
+
+/* --------------------------------------------------------------------------
+   Topbar Responsive & Menubar Dropdown
+   -------------------------------------------------------------------------- */
+.topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+
+.topbar-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  flex: 0 1 auto !important;
+  overflow: hidden !important;
+}
+
+.breadcrumb {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+.workspace-dropdown-wrap {
+  min-width: 0 !important;
+  flex-shrink: 1 !important;
+}
+
+.workspace-dropdown-trigger {
+  max-width: 220px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.workspace-current-name {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 130px;
+}
+
+.topbar-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex-shrink: 0 !important;
+  margin-left: auto !important;
+}
+
+.topbar-menu-wrap {
+  position: relative;
+  display: none;
+}
+
+.topbar-menu-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid #e2e8df;
+  color: #374336;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(35, 45, 35, 0.04);
+  padding: 0;
+}
+
+.topbar-menu-btn:hover,
+.topbar-menu-btn[aria-expanded="true"] {
+  background: #f2f7ef;
+  border-color: #cbd7c7;
+  color: #19271c;
+  box-shadow: 0 2px 7px rgba(35, 45, 35, 0.08);
+}
+
+body[data-theme="dark"] .topbar-menu-btn {
+  background: #252d26;
+  border-color: #364136;
+  color: #dce3d8;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+body[data-theme="dark"] .topbar-menu-btn:hover,
+body[data-theme="dark"] .topbar-menu-btn[aria-expanded="true"] {
+  background: #2d372e;
+  border-color: #455444;
+  color: #e5ede3;
+}
+
+.topbar-menu-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 100;
+  width: 250px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid #e9ece4;
+  border-radius: 12px;
+  box-shadow: 0 14px 38px rgba(17, 21, 42, 0.15);
+  transform-origin: top right;
+  animation: profile-pop-in 0.16s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+
+.topbar-menu-popover[hidden] {
+  display: none !important;
+}
+
+body[data-theme="dark"] .topbar-menu-popover {
+  background: #252d26;
+  border-color: #414b40;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.4);
+}
+
+.topbar-menu-label {
+  padding: 6px 10px 8px;
+  color: #9aa294;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+body[data-theme="dark"] .topbar-menu-label {
+  color: #8f9b8c;
+}
+
+.topbar-menu-popover > button {
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 9px;
+  text-align: left;
+  color: #434c3e;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  font-family: inherit;
+}
+
+.topbar-menu-popover > button:hover {
+  background: #f1f5ec;
+}
+
+body[data-theme="dark"] .topbar-menu-popover > button {
+  color: #dce3d8;
+}
+
+body[data-theme="dark"] .topbar-menu-popover > button:hover {
+  background: #2e382f;
+}
+
+.topbar-menu-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  border-radius: 7px;
+  background: #edf3e8;
+  color: #516d47;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+body[data-theme="dark"] .topbar-menu-icon {
+  background: #323d32;
+  color: #d8f087;
+}
+
+.topbar-menu-popover > button > span:nth-child(2) {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.topbar-menu-popover strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #384235;
+}
+
+body[data-theme="dark"] .topbar-menu-popover strong {
+  color: #e2e8df;
+}
+
+.topbar-menu-popover small {
+  font-size: 11px;
+  color: #8c9486;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-theme="dark"] .topbar-menu-popover small {
+  color: #9ba696;
+}
+
+.topbar-menu-divider {
+  height: 1px;
+  background: #edf0ea;
+  margin: 6px 4px;
+}
+
+body[data-theme="dark"] .topbar-menu-divider {
+  background: #384237;
+}
+
+.topbar-menu-footer-info {
+  padding: 4px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: #8c9486;
+}
+
+body[data-theme="dark"] .topbar-menu-footer-info {
+  color: #9ba696;
+}
+
+/* Responsive Topbar Rules */
+@media (max-width: 1200px) {
+  .top-date {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1050px) {
+  .sync-status {
+    display: none !important;
+  }
+  .breadcrumb > span,
+  .breadcrumb b#page-breadcrumb {
+    display: none !important;
+  }
+}
+
+@media (max-width: 960px) {
+  .topbar-help-btn,
+  .lang-switch-btn,
+  .workspace-add,
+  .topbar-right > .icon-button {
+    display: none !important;
+  }
+  .topbar-menu-wrap {
+    display: block !important;
+  }
+  .workspace-dropdown-trigger {
+    max-width: 180px !important;
+  }
+  .workspace-current-name {
+    max-width: 110px !important;
+  }
+}
+
+@media (max-width: 690px) {
+  .workspace-dropdown-trigger {
+    max-width: 145px !important;
+    height: 32px !important;
+    padding: 0 8px 0 6px !important;
+    font-size: 13px !important;
+  }
+  .workspace-current-name {
+    max-width: 85px !important;
+  }
+  .topbar-right {
+    gap: 8px !important;
+  }
+}
