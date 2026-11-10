@@ -2107,7 +2107,7 @@ function renderActiveChainFlow() {
   const container = $('#active-chain-container');
   if (!container) return;
   const chain = getActiveHabitChain(state, dayKey);
-  if (!chain.hasChain || !chain.steps.length) {
+  if (!chain || !Array.isArray(chain.steps) || chain.steps.length === 0) {
     container.innerHTML = '';
     return;
   }
