@@ -161,10 +161,27 @@ const dialog = $('#habit-dialog');
 let toastTimer;
 const notificationStorageKey = `habitual-notified-v1-${authSession.user.id}`;
 const snoozeStorageKey = `habitual-snoozes-v1-${authSession.user.id}`;
+const periodicReminderStorageKey = `habitual-periodic-reminder-v1-${authSession.user.id}`;
 let notificationMarks = {};
 let snoozes = {};
+let periodicReminderConfig = {
+  enabled: true,
+  intervalHours: 3,
+  lastNotifiedTime: 0,
+  snoozedUntil: 0
+};
 try { notificationMarks = JSON.parse(localStorage.getItem(notificationStorageKey) || '{}'); } catch {}
 try { snoozes = JSON.parse(localStorage.getItem(snoozeStorageKey) || '{}'); } catch {}
+try {
+  const savedPeriodic = JSON.parse(localStorage.getItem(periodicReminderStorageKey) || '{}');
+  if (typeof savedPeriodic === 'object' && savedPeriodic !== null) {
+    periodicReminderConfig = { ...periodicReminderConfig, ...savedPeriodic };
+  }
+} catch {}
+
+function savePeriodicReminderConfig() {
+  localStorage.setItem(periodicReminderStorageKey, JSON.stringify(periodicReminderConfig));
+}
 
 function persist() {
   const current = workspaceStore.workspaces.find((workspace) => workspace.id === workspaceStore.activeId);
@@ -570,6 +587,203 @@ function renderDataOverview() {
   }
 }
 
+
+// ---------------------------------------------------------------------------
+// Periodic 3-Hour Habit Reminder System
+// ---------------------------------------------------------------------------
+function getPendingDailyHabits(targetDate = today) {
+  const dateStr = dateKey(targetDate);
+  const scheduled = dueHabits(targetDate);
+  return scheduled.filter((habit) => {
+    const status = getOccurrenceStatus(state, habit.id, dateStr, dateStr);
+    return status !== 'completed' && status !== 'micro' && status !== 'repaired' && status !== 'skipped';
+  });
+}
+
+function playPeriodicReminderChime() {
+  if (state.settings?.reminderPreferences?.soundEnabled === false) return;
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      const context = new AudioContextClass();
+      const osc = context.createOscillator();
+      const gain = context.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, context.currentTime); // D5
+      osc.frequency.setValueAtTime(880, context.currentTime + 0.1); // A5
+      gain.gain.setValueAtTime(0.04, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.4);
+      osc.connect(gain);
+      gain.connect(context.destination);
+      osc.start();
+      osc.stop(context.currentTime + 0.45);
+      setTimeout(() => context.close(), 600);
+    }
+  } catch {}
+}
+
+function renderPeriodicReminderCard(pendingHabits) {
+  const card = $('#periodic-habit-reminder-card');
+  if (!card) return;
+  const count = pendingHabits.length;
+  if (count === 0) {
+    card.classList.remove('visible');
+    setTimeout(() => { card.hidden = true; }, 350);
+    return;
+  }
+  const titleEl = $('#periodic-reminder-title');
+  const subtitleEl = $('#periodic-reminder-subtitle');
+  const listEl = $('#periodic-reminder-list');
+
+  if (titleEl) {
+    titleEl.textContent = t(count === 1 ? 'reminder.periodicTitleSingular' : 'reminder.periodicTitlePlural', { count });
+  }
+  if (subtitleEl) {
+    subtitleEl.textContent = t('reminder.periodicSubtitle');
+  }
+
+  if (listEl) {
+    const maxVisible = 4;
+    const visibleHabits = pendingHabits.slice(0, maxVisible);
+    const remainingCount = count - visibleHabits.length;
+
+    let itemsHtml = visibleHabits.map((habit) => {
+      const emoji = habit.emoji || '🌱';
+      const name = safeText(habit.name);
+      return `
+        <li class="periodic-reminder-item" data-habit-id="${safeText(habit.id)}">
+          <span class="periodic-habit-emoji" aria-hidden="true">${emoji}</span>
+          <span class="periodic-habit-name">${name}</span>
+          <button type="button" class="periodic-quick-check-btn" data-periodic-complete="${safeText(habit.id)}" title="${t('reminder.quickDone')}">
+            <span aria-hidden="true">✓</span>
+          </button>
+        </li>
+      `;
+    }).join('');
+
+    if (remainingCount > 0) {
+      itemsHtml += `
+        <li class="periodic-reminder-more">
+          <span>+${remainingCount} ${isViLang() ? 'thói quen khác' : 'more habits'}</span>
+        </li>
+      `;
+    }
+
+    listEl.innerHTML = itemsHtml;
+  }
+
+  card.hidden = false;
+  requestAnimationFrame(() => card.classList.add('visible'));
+}
+
+function dismissPeriodicReminderCard() {
+  const card = $('#periodic-habit-reminder-card');
+  if (!card) return;
+  card.classList.remove('visible');
+  setTimeout(() => { card.hidden = true; }, 350);
+}
+
+function triggerPeriodicHabitReminder(pendingHabits) {
+  if (!pendingHabits || !pendingHabits.length) return;
+  renderPeriodicReminderCard(pendingHabits);
+  playPeriodicReminderChime();
+  const habitNames = pendingHabits.map((h) => h.name).slice(0, 3).join(', ');
+  const moreText = pendingHabits.length > 3 ? ` (+${pendingHabits.length - 3})` : '';
+  const title = t(pendingHabits.length === 1 ? 'reminder.periodicTitleSingular' : 'reminder.periodicTitlePlural', { count: pendingHabits.length });
+  const body = `${habitNames}${moreText}. ${t('reminder.periodicSubtitle')}`;
+  notifyUser(title, body, { url: '/legacy/index.html#overview', tag: `periodic:${dayKey}` });
+}
+
+function checkPeriodicHabitReminder(now = new Date(), force = false) {
+  if (!periodicReminderConfig.enabled) return;
+  const preferences = state.settings.reminderPreferences;
+  const workspaceTime = localTimeParts(now, preferences.timezone);
+  if (!force && withinQuietHours(workspaceTime.time, preferences.quietHours)) return;
+  if (!force && periodicReminderConfig.snoozedUntil && now.getTime() < periodicReminderConfig.snoozedUntil) return;
+
+  const intervalHours = Number(periodicReminderConfig.intervalHours) || 3;
+  const intervalMs = intervalHours * 60 * 60 * 1000;
+
+  if (!periodicReminderConfig.lastNotifiedTime) {
+    periodicReminderConfig.lastNotifiedTime = now.getTime();
+    savePeriodicReminderConfig();
+    return;
+  }
+
+  const elapsed = now.getTime() - periodicReminderConfig.lastNotifiedTime;
+  if (!force && elapsed < intervalMs) return;
+
+  const pendingHabits = getPendingDailyHabits(today);
+  if (!pendingHabits.length) {
+    periodicReminderConfig.lastNotifiedTime = now.getTime();
+    savePeriodicReminderConfig();
+    return;
+  }
+
+  triggerPeriodicHabitReminder(pendingHabits);
+  periodicReminderConfig.lastNotifiedTime = now.getTime();
+  periodicReminderConfig.snoozedUntil = 0;
+  savePeriodicReminderConfig();
+}
+
+window.triggerPeriodicReminderTest = (force = true) => checkPeriodicHabitReminder(new Date(), force);
+
+function setupPeriodicReminderListeners() {
+  const card = $('#periodic-habit-reminder-card');
+  if (!card) return;
+
+  $('#periodic-reminder-close')?.addEventListener('click', () => {
+    dismissPeriodicReminderCard();
+  });
+
+  $('#periodic-reminder-focus')?.addEventListener('click', () => {
+    dismissPeriodicReminderCard();
+    showPage('overview');
+    const habitSection = $('#habit-list') || document.querySelector('.habits-section');
+    if (habitSection) {
+      habitSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+
+  $('#periodic-reminder-snooze')?.addEventListener('click', () => {
+    periodicReminderConfig.snoozedUntil = Date.now() + 30 * 60 * 1000;
+    savePeriodicReminderConfig();
+    dismissPeriodicReminderCard();
+    showToast(t('toast.periodicSnoozed'));
+  });
+
+  card.addEventListener('click', (event) => {
+    const quickBtn = event.target.closest('[data-periodic-complete]');
+    if (!quickBtn) return;
+    const habitId = quickBtn.dataset.periodicComplete;
+    if (!habitId) return;
+
+    const habit = state.habits.find((h) => h.id === habitId);
+    if (!habit) return;
+
+    updateOccurrence(habitId, 'completed', dayKey);
+    showToast(t('toast.periodicHabitCompleted', { name: habit.name }));
+
+    const itemEl = quickBtn.closest('.periodic-reminder-item');
+    if (itemEl) itemEl.classList.add('completed');
+
+    setTimeout(() => {
+      const remaining = getPendingDailyHabits(today);
+      if (remaining.length === 0) {
+        const titleEl = $('#periodic-reminder-title');
+        const subtitleEl = $('#periodic-reminder-subtitle');
+        const listEl = $('#periodic-reminder-list');
+        if (titleEl) titleEl.textContent = '🎉 ' + t('reminder.allHabitsCompleted');
+        if (subtitleEl) subtitleEl.textContent = '';
+        if (listEl) listEl.innerHTML = '';
+        setTimeout(dismissPeriodicReminderCard, 2200);
+      } else {
+        renderPeriodicReminderCard(remaining);
+      }
+    }, 250);
+  });
+}
+
 function renderSettings() {
   const current = workspaceStore.workspaces.find((workspace) => workspace.id === workspaceStore.activeId);
   const nameSetting = $('#workspace-name-setting');
@@ -638,6 +852,11 @@ function renderSettings() {
   if (quietFields) quietFields.classList.toggle('is-disabled', !preferences.quietHours.enabled);
   const weeklyFields = $('#weekly-review-fields');
   if (weeklyFields) weeklyFields.classList.toggle('is-disabled', !preferences.weeklyReview.enabled);
+
+  if ($('#periodic-reminders-enabled')) $('#periodic-reminders-enabled').checked = periodicReminderConfig.enabled;
+  if ($('#periodic-reminder-interval')) $('#periodic-reminder-interval').value = String(periodicReminderConfig.intervalHours || 3);
+  const periodicFields = $('#periodic-reminders-fields');
+  if (periodicFields) periodicFields.classList.toggle('is-disabled', !periodicReminderConfig.enabled);
 
   const tzHint = $('#timezone-hint');
   if (tzHint) {
@@ -2828,6 +3047,18 @@ $('#missed-reminders')?.addEventListener('change', (event) => {
   updateReminderPreferences('missedHabits', event.target.checked);
   flashSaveState('Reminders updated');
 });
+$('#periodic-reminders-enabled')?.addEventListener('change', (event) => {
+  periodicReminderConfig.enabled = event.target.checked;
+  savePeriodicReminderConfig();
+  renderSettings();
+  flashSaveState('Reminders updated');
+});
+$('#periodic-reminder-interval')?.addEventListener('change', (event) => {
+  periodicReminderConfig.intervalHours = Number(event.target.value) || 3;
+  savePeriodicReminderConfig();
+  flashSaveState('Reminders updated');
+  showToast(t('toast.periodicIntervalUpdated'));
+});
 $('#reminder-sound')?.addEventListener('change', (event) => {
   updateReminderPreferences('soundEnabled', event.target.checked);
   flashSaveState('Reminders updated');
@@ -3002,8 +3233,12 @@ if (quickActionParams.has('quickAction')) {
   if (action && habitId && date) handleNotificationAction(action, habitId, date);
   history.replaceState(null, '', `${location.pathname}${location.hash}`);
 }
-setInterval(runReminderScheduler, 30_000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') runReminderScheduler(); });
+function runMasterReminderScheduler() {
+  checkPeriodicHabitReminder();
+  runReminderScheduler();
+}
+setInterval(runMasterReminderScheduler, 30_000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') runMasterReminderScheduler(); });
 
 $('#add-habit-page').addEventListener('click', () => $('#add-habit').click());
 $('#habit-filter').addEventListener('change', renderManagement);
@@ -4031,4 +4266,6 @@ window.addEventListener('habitual-language-change', () => {
 
 renderWorkspaceSelect();
 render();
+setupPeriodicReminderListeners();
+setTimeout(() => checkPeriodicHabitReminder(), 1500);
 initializeMongoSync();
