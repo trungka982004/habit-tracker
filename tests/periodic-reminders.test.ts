@@ -138,3 +138,4 @@ test("periodic reminders: honors snooze, quiet hours, and 100% completion", () =
   assert.equal(resAllDone.trigger, false);
   assert.equal(resAllDone.reason, "no_pending_habits");
 });
+
