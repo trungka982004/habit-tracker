@@ -145,21 +145,37 @@
               </div>
               <select id="workspace-select" aria-label="Switch workspace" style="display: none;"></select>
             </div>
-            <span>/</span>
-            <b id="page-breadcrumb">Tổng quan</b>
+            <span class="breadcrumb-separator" aria-hidden="true">/</span>
+            <b id="page-breadcrumb" class="page-breadcrumb">Tổng quan</b>
           </div>
         </div>
         <div class="topbar-right">
-          <button class="topbar-help-btn" id="help-guide-btn" type="button" aria-label="Hướng dẫn sử dụng & Phím tắt" data-i18n-attr="title:nav.helpGuideSub,aria-label:nav.helpGuide" title="Hướng dẫn sử dụng & Phím tắt (?)">
-            <span class="help-icon">?</span>
-            <span class="help-text" data-i18n="guide.topbarBtn">Hướng dẫn</span>
-            <kbd class="help-kbd">?</kbd>
-          </button>
-          <button class="lang-switch-btn" id="lang-switch-btn" type="button" aria-label="Chuyển ngôn ngữ / Switch language" title="Chuyển đổi Tiếng Việt / English"><span class="lang-flag">🇻🇳</span> <span class="lang-text">VI</span></button>
-          <button class="workspace-add" id="create-workspace" aria-label="Create workspace" data-i18n-attr="title:nav.createWorkspace,aria-label:nav.createWorkspace" title="Tạo không gian làm việc">＋</button>
-          <button class="icon-button" aria-label="Notifications" data-i18n-attr="aria-label:nav.notifications">♧<i></i></button>
-          <span class="top-date" id="top-date"></span>
-          <span class="sync-status" id="mongo-sync-status" role="status" aria-live="polite" data-i18n="nav.syncConnecting">Đang kết nối…</span>
+          <div class="topbar-actions-cluster">
+            <button class="topbar-help-btn" id="help-guide-btn" type="button" aria-label="Hướng dẫn sử dụng & Phím tắt" data-i18n-attr="title:nav.helpGuideSub,aria-label:nav.helpGuide" title="Hướng dẫn sử dụng & Phím tắt (?)">
+              <span class="help-icon" aria-hidden="true">✦</span>
+              <span class="help-text" data-i18n="guide.topbarBtn">Hướng dẫn</span>
+              <kbd class="help-kbd">?</kbd>
+            </button>
+            <button class="lang-switch-btn" id="lang-switch-btn" type="button" aria-label="Chuyển ngôn ngữ / Switch language" title="Chuyển đổi Tiếng Việt / English"><span class="lang-flag">🇻🇳</span> <span class="lang-text">VI</span></button>
+            <button class="workspace-add" id="create-workspace" aria-label="Create workspace" data-i18n-attr="title:nav.createWorkspace,aria-label:nav.createWorkspace" title="Tạo không gian làm việc">
+              <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+            <button class="topbar-icon-btn icon-button" id="topbar-notif-btn" aria-label="Notifications" data-i18n-attr="aria-label:nav.notifications" title="Thông báo">
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <i></i>
+            </button>
+          </div>
+          <div class="topbar-status-pill" id="topbar-status-pill">
+            <span class="top-date" id="top-date"></span>
+            <span class="topbar-status-sep" aria-hidden="true">•</span>
+            <span class="sync-status" id="mongo-sync-status" role="status" aria-live="polite" data-i18n="nav.syncConnecting">Đang kết nối…</span>
+          </div>
                     <div class="topbar-menu-wrap" id="topbar-menu-wrap">
             <button class="topbar-menu-btn" id="topbar-menu-btn" type="button" aria-label="Menu thanh công cụ / Toolbar menu" aria-haspopup="menu" aria-expanded="false" title="Menu thanh công cụ / Toolbar menu">
               <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -171,7 +187,7 @@
             <div class="topbar-menu-popover" id="topbar-menu-popover" role="menu" aria-label="Toolbar menu" hidden>
               <div class="topbar-menu-label" data-i18n="nav.quickMenu">TÙY CHỌN THANH CÔNG CỤ</div>
               <button type="button" role="menuitem" id="topbar-menu-guide">
-                <span class="topbar-menu-icon">?</span>
+                <span class="topbar-menu-icon">✦</span>
                 <span><strong data-i18n="nav.helpGuide">Hướng dẫn sử dụng</strong><small data-i18n="nav.helpGuideSub">Tour tính năng & phím tắt (?)</small></span>
               </button>
               <button type="button" role="menuitem" id="topbar-menu-lang">
@@ -183,7 +199,7 @@
                 <span><strong data-i18n="nav.newWorkspace">Không gian mới</strong><small data-i18n="dialog.workspaceCopy">Tạo không gian làm việc</small></span>
               </button>
               <button type="button" role="menuitem" id="topbar-menu-notif">
-                <span class="topbar-menu-icon">♧</span>
+                <span class="topbar-menu-icon">🔔</span>
                 <span><strong data-i18n="nav.notifications">Thông báo</strong><small data-i18n="toast.allCaughtUp">Đã xem hết thông báo</small></span>
               </button>
               <div class="topbar-menu-divider"></div>
@@ -830,6 +846,8 @@
                   <label class="preference-row setting-item" for="reminders-enabled" data-keywords="reminders enable default"><span class="row-text"><strong data-i18n="settings.enableReminders">Bật nhắc nhở</strong><small data-i18n="settings.enableRemindersSub">Dùng mặc định cho các thói quen chưa cài đặt riêng.</small></span><span class="switch"><input id="reminders-enabled" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></span></label>
                   <label class="preference-row setting-item" for="missed-reminders" data-keywords="missed nudge"><span class="row-text"><strong data-i18n="settings.missedHabitReminders">Nhắc nhở thói quen bị lỡ</strong><small data-i18n="settings.missedHabitRemindersSub">Một lời nhắc nhẹ khi qua khung giờ của thói quen.</small></span><span class="switch"><input id="missed-reminders" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></span></label>
                   <label class="preference-row setting-item" for="reminder-sound" data-keywords="sound audio chime"><span class="row-text"><strong data-i18n="settings.reminderSound">Âm thanh nhắc nhở</strong><small data-i18n="settings.reminderSoundSub">Phát âm thanh ngắn khi trang đang mở.</small></span><span class="switch"><input id="reminder-sound" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <label class="preference-row setting-item" for="periodic-reminders-enabled" data-keywords="periodic 3 hours interval reminder habit"><span class="row-text"><strong data-i18n="settings.periodicReminders">Nhắc nhở định kỳ mỗi 3 tiếng</strong><small data-i18n="settings.periodicRemindersSub">Hiện thông báo ngay trên web những thói quen chưa làm hôm nay.</small></span><span class="switch"><input id="periodic-reminders-enabled" type="checkbox" role="switch" checked><span class="switch-track" aria-hidden="true"></span></span></label>
+                  <div class="reminder-settings-grid dependent-fields setting-item" id="periodic-reminders-fields" data-keywords="periodic interval hours"><label class="settings-field" for="periodic-reminder-interval"><span data-i18n="settings.periodicInterval">Chu kỳ nhắc nhở</span><select id="periodic-reminder-interval"><option value="2" data-i18n="settings.interval2h">Mỗi 2 tiếng</option><option value="3" selected data-i18n="settings.interval3h">Mỗi 3 tiếng (Khuyên dùng)</option><option value="4" data-i18n="settings.interval4h">Mỗi 4 tiếng</option></select></label></div>
                 </div>
                 <div class="settings-group">
                   <div class="settings-group-title" data-i18n="settings.schedule">Lịch trình</div>
@@ -872,6 +890,24 @@
       </div>
     </main>
   </div>
+    <aside id="periodic-habit-reminder-card" class="periodic-reminder-card" aria-live="polite" role="alert" hidden>
+    <div class="periodic-reminder-header">
+      <div class="periodic-reminder-badge">
+        <span class="periodic-reminder-bell" aria-hidden="true">🔔</span>
+        <span class="periodic-reminder-tag" data-i18n="reminder.periodicBadge">Nhắc nhở định kỳ</span>
+      </div>
+      <button type="button" class="periodic-reminder-close" id="periodic-reminder-close" aria-label="Đóng" title="Đóng">✕</button>
+    </div>
+    <div class="periodic-reminder-body">
+      <h3 class="periodic-reminder-title" id="periodic-reminder-title" data-i18n="reminder.periodicTitlePlural">Bạn còn thói quen chưa làm hôm nay</h3>
+      <p class="periodic-reminder-subtitle" id="periodic-reminder-subtitle" data-i18n="reminder.periodicSubtitle">Dành ra 2 phút để hoàn thành và bảo vệ chuỗi streak của bạn nhé!</p>
+      <ul class="periodic-reminder-list" id="periodic-reminder-list"></ul>
+    </div>
+    <div class="periodic-reminder-actions">
+      <button type="button" class="periodic-action-primary" id="periodic-reminder-focus"><span data-i18n="reminder.actionOpen">Làm ngay ➔</span></button>
+      <button type="button" class="periodic-action-secondary" id="periodic-reminder-snooze"><span data-i18n="reminder.actionSnooze">Nhắc lại sau 30p</span></button>
+    </div>
+  </aside>
   <div class="toast" id="toast" role="status"></div>
   <dialog id="workspace-dialog"><form id="workspace-form"><button type="button" class="dialog-close workspace-close" aria-label="Close">×</button><div class="eyebrow" data-i18n="dialog.workspaceEyebrow">KHÔNG GIAN CHO MỤC TIÊU MỚI</div><h2 data-i18n="dialog.createWorkspace">Tạo không gian làm việc</h2><p class="workspace-dialog-copy" data-i18n="dialog.workspaceCopy">Gộp các thói quen và suy ngẫm theo từng chủ đề riêng biệt.</p><label for="workspace-name" data-i18n="dialog.workspaceName">Tên không gian</label><input id="workspace-name" data-i18n-attr="placeholder:dialog.workspacePlaceholder" placeholder="Ví dụ: Sáng tạo, Thể thao…" required maxlength="28"><button type="submit" class="submit-habit"><span data-i18n="dialog.createWorkspaceBtn">Tạo không gian</span> <span>→</span></button></form></dialog>
   <dialog id="habit-dialog"><form id="habit-form"><button type="button" class="dialog-close habit-close" id="habit-close" aria-label="Close">×</button><div class="habit-form-header"><div class="habit-form-header-main"><div class="eyebrow" data-i18n="dialog.habitEyebrow">BIẾN THÀNH THÓI QUEN</div><h2 id="habit-dialog-title" data-i18n="dialog.createHabit">Tạo thói quen mới</h2></div><div class="habit-sparkle-badge" aria-hidden="true">✦</div></div><input type="hidden" id="habit-id"><div class="form-group"><label for="habit-name" data-i18n="dialog.habitName">Tên thói quen</label><input id="habit-name" name="name" data-i18n-attr="placeholder:dialog.habitNamePlaceholder" placeholder="Ví dụ: Đi bộ thư giãn" required maxlength="36"></div><div class="form-group"><label for="habit-category" data-i18n="dialog.habitCategory">Danh mục</label><select id="habit-category"><option value="wellness" data-i18n="category.wellness">Sức khỏe</option><option value="mindfulness" data-i18n="category.mindfulness">Tâm trí</option><option value="learning" data-i18n="category.learning">Học tập</option><option value="fitness" data-i18n="category.fitness">Thể chất</option><option value="lifestyle" data-i18n="category.lifestyle">Phong cách sống</option></select></div><div class="habit-form-row"><div class="form-group"><label for="habit-goal" data-i18n="dialog.dailyGoal">Mục tiêu hàng ngày</label><input id="habit-goal" data-i18n-attr="placeholder:dialog.dailyGoalPlaceholder" placeholder="Ví dụ: 20 phút"></div><div class="form-group"><label for="habit-micro-goal" data-i18n="dialog.microGoal">⚡ Thói quen micro 2-phút (Dự phòng linh hoạt)</label><input id="habit-micro-goal" data-i18n-attr="placeholder:dialog.microGoalPlaceholder" placeholder="Ví dụ: 5 cái hít đất, đọc 1 trang sách" maxlength="120"></div><div class="form-group"><label for="habit-after-habit" data-i18n="dialog.stackAfter">🔗 Thực hiện sau (Gợi ý liên hoàn)</label><select id="habit-after-habit"><option value="" data-i18n="dialog.stackNone">Không chọn (Độc lập)</option></select></div><div class="form-group"><label for="habit-deadline" data-i18n="dialog.dueTime">Giờ đến hạn (tùy chọn)</label><input id="habit-deadline" type="time"></div></div><fieldset class="schedule-field"><legend data-i18n="dialog.recurrence">Lặp lại</legend><select id="recurrence-type"><option value="daily" data-i18n="dialog.everyDay">Mỗi ngày</option><option value="weekdays" data-i18n="dialog.weekdays">Các ngày trong tuần (T2-T6)</option><option value="weekly" data-i18n="dialog.specificWeekdays">Các ngày cụ thể</option><option value="weekly_frequency" data-i18n="dialog.timesPerWeek">Số lần mỗi tuần</option><option value="interval-day" data-i18n="dialog.everyXDays">Mỗi X ngày</option><option value="interval-week" data-i18n="dialog.everyXWeeks">Mỗi X tuần</option><option value="monthly_day" data-i18n="dialog.monthlyDate">Hàng tháng vào ngày cố định</option><option value="monthly_frequency" data-i18n="dialog.timesPerMonth">Số lần mỗi tháng</option></select><div class="recurrence-inputs-row"><label class="recurrence-count-wrap" id="recurrence-count-wrap"><span data-i18n="dialog.recurrenceCount">Số lần</span> <input id="recurrence-count" type="number" min="1" max="31" value="3"></label><label class="recurrence-count-wrap" id="recurrence-day-wrap"><span data-i18n="dialog.recurrenceDay">Ngày trong tháng</span> <input id="recurrence-day" type="number" min="1" max="31" value="1"></label></div><div class="schedule-options" id="weekday-options"><label><input type="checkbox" name="schedule" value="1"><span data-i18n="day.short.mon">T2</span></label><label><input type="checkbox" name="schedule" value="2"><span data-i18n="day.short.tue">T3</span></label><label><input type="checkbox" name="schedule" value="3"><span data-i18n="day.short.wed">T4</span></label><label><input type="checkbox" name="schedule" value="4"><span data-i18n="day.short.thu">T5</span></label><label><input type="checkbox" name="schedule" value="5"><span data-i18n="day.short.fri">T6</span></label><label><input type="checkbox" name="schedule" value="6"><span data-i18n="day.short.sat">T7</span></label><label><input type="checkbox" name="schedule" value="0"><span data-i18n="day.short.sun">CN</span></label></div></fieldset><fieldset class="schedule-field reminder-habit-field"><legend data-i18n="dialog.reminderLegend">Nhắc nhở</legend><label for="habit-reminder-mode" data-i18n="dialog.habitReminder">Nhắc nhở thói quen</label><select id="habit-reminder-mode"><option value="inherit" data-i18n="dialog.reminderInherit">Dùng mặc định của không gian</option><option value="enabled" data-i18n="dialog.reminderEnabled">Đặt lời nhắc riêng</option><option value="disabled" data-i18n="dialog.reminderDisabled">Tắt nhắc nhở cho thói quen này</option></select><div id="habit-reminder-options" hidden><div class="reminder-inputs-row"><div class="form-group"><label for="habit-reminder-time" data-i18n="dialog.reminderTime">Giờ nhắc</label><input id="habit-reminder-time" type="time"></div><div class="form-group"><label for="habit-reminder-timezone" data-i18n="dialog.reminderTimezone">Múi giờ</label><input id="habit-reminder-timezone" maxlength="100"></div></div><div class="schedule-options reminder-days"><label><input type="checkbox" name="reminder-day" value="1"><span data-i18n="day.short.mon">T2</span></label><label><input type="checkbox" name="reminder-day" value="2"><span data-i18n="day.short.tue">T3</span></label><label><input type="checkbox" name="reminder-day" value="3"><span data-i18n="day.short.wed">T4</span></label><label><input type="checkbox" name="reminder-day" value="4"><span data-i18n="day.short.thu">T5</span></label><label><input type="checkbox" name="reminder-day" value="5"><span data-i18n="day.short.fri">T6</span></label><label><input type="checkbox" name="reminder-day" value="6"><span data-i18n="day.short.sat">T7</span></label><label><input type="checkbox" name="reminder-day" value="0"><span data-i18n="day.short.sun">CN</span></label></div></div></fieldset><div class="submit-habit-bar"><button class="submit-habit" type="submit" id="submit-habit"><span data-i18n="dialog.createHabitBtn">Tạo thói quen</span> <span>→</span></button></div></form></dialog>
