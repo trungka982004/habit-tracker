@@ -145,21 +145,37 @@
               </div>
               <select id="workspace-select" aria-label="Switch workspace" style="display: none;"></select>
             </div>
-            <span>/</span>
-            <b id="page-breadcrumb">Tổng quan</b>
+            <span class="breadcrumb-separator" aria-hidden="true">/</span>
+            <b id="page-breadcrumb" class="page-breadcrumb">Tổng quan</b>
           </div>
         </div>
         <div class="topbar-right">
-          <button class="topbar-help-btn" id="help-guide-btn" type="button" aria-label="Hướng dẫn sử dụng & Phím tắt" data-i18n-attr="title:nav.helpGuideSub,aria-label:nav.helpGuide" title="Hướng dẫn sử dụng & Phím tắt (?)">
-            <span class="help-icon">?</span>
-            <span class="help-text" data-i18n="guide.topbarBtn">Hướng dẫn</span>
-            <kbd class="help-kbd">?</kbd>
-          </button>
-          <button class="lang-switch-btn" id="lang-switch-btn" type="button" aria-label="Chuyển ngôn ngữ / Switch language" title="Chuyển đổi Tiếng Việt / English"><span class="lang-flag">🇻🇳</span> <span class="lang-text">VI</span></button>
-          <button class="workspace-add" id="create-workspace" aria-label="Create workspace" data-i18n-attr="title:nav.createWorkspace,aria-label:nav.createWorkspace" title="Tạo không gian làm việc">＋</button>
-          <button class="icon-button" aria-label="Notifications" data-i18n-attr="aria-label:nav.notifications">♧<i></i></button>
-          <span class="top-date" id="top-date"></span>
-          <span class="sync-status" id="mongo-sync-status" role="status" aria-live="polite" data-i18n="nav.syncConnecting">Đang kết nối…</span>
+          <div class="topbar-actions-cluster">
+            <button class="topbar-help-btn" id="help-guide-btn" type="button" aria-label="Hướng dẫn sử dụng & Phím tắt" data-i18n-attr="title:nav.helpGuideSub,aria-label:nav.helpGuide" title="Hướng dẫn sử dụng & Phím tắt (?)">
+              <span class="help-icon" aria-hidden="true">✦</span>
+              <span class="help-text" data-i18n="guide.topbarBtn">Hướng dẫn</span>
+              <kbd class="help-kbd">?</kbd>
+            </button>
+            <button class="lang-switch-btn" id="lang-switch-btn" type="button" aria-label="Chuyển ngôn ngữ / Switch language" title="Chuyển đổi Tiếng Việt / English"><span class="lang-flag">🇻🇳</span> <span class="lang-text">VI</span></button>
+            <button class="workspace-add" id="create-workspace" aria-label="Create workspace" data-i18n-attr="title:nav.createWorkspace,aria-label:nav.createWorkspace" title="Tạo không gian làm việc">
+              <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+            <button class="topbar-icon-btn icon-button" id="topbar-notif-btn" aria-label="Notifications" data-i18n-attr="aria-label:nav.notifications" title="Thông báo">
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <i></i>
+            </button>
+          </div>
+          <div class="topbar-status-pill" id="topbar-status-pill">
+            <span class="top-date" id="top-date"></span>
+            <span class="topbar-status-sep" aria-hidden="true">•</span>
+            <span class="sync-status" id="mongo-sync-status" role="status" aria-live="polite" data-i18n="nav.syncConnecting">Đang kết nối…</span>
+          </div>
                     <div class="topbar-menu-wrap" id="topbar-menu-wrap">
             <button class="topbar-menu-btn" id="topbar-menu-btn" type="button" aria-label="Menu thanh công cụ / Toolbar menu" aria-haspopup="menu" aria-expanded="false" title="Menu thanh công cụ / Toolbar menu">
               <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -171,7 +187,7 @@
             <div class="topbar-menu-popover" id="topbar-menu-popover" role="menu" aria-label="Toolbar menu" hidden>
               <div class="topbar-menu-label" data-i18n="nav.quickMenu">TÙY CHỌN THANH CÔNG CỤ</div>
               <button type="button" role="menuitem" id="topbar-menu-guide">
-                <span class="topbar-menu-icon">?</span>
+                <span class="topbar-menu-icon">✦</span>
                 <span><strong data-i18n="nav.helpGuide">Hướng dẫn sử dụng</strong><small data-i18n="nav.helpGuideSub">Tour tính năng & phím tắt (?)</small></span>
               </button>
               <button type="button" role="menuitem" id="topbar-menu-lang">
@@ -183,7 +199,7 @@
                 <span><strong data-i18n="nav.newWorkspace">Không gian mới</strong><small data-i18n="dialog.workspaceCopy">Tạo không gian làm việc</small></span>
               </button>
               <button type="button" role="menuitem" id="topbar-menu-notif">
-                <span class="topbar-menu-icon">♧</span>
+                <span class="topbar-menu-icon">🔔</span>
                 <span><strong data-i18n="nav.notifications">Thông báo</strong><small data-i18n="toast.allCaughtUp">Đã xem hết thông báo</small></span>
               </button>
               <div class="topbar-menu-divider"></div>
