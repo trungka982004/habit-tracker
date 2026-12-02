@@ -60,7 +60,7 @@ This account is pre-configured with multiple workspaces (*Personal*, *Practise r
 ### Architecture and Data Flow
 
 - **Local-first persistence**: User actions immediately mutate client state and browser storage for instant responsiveness with zero UI latency.
-- **Resilient background sync**: `workspace-repository.js` queues and debounces cloud updates via `/api/sync`, featuring automatic retries with exponential backoff and deterministic conflict resolution.
+- **Resilient background sync**: `app.js` (and `public/legacy/app.js`) queues and debounces cloud updates via `workspace-repository.js` and `/api/sync`, featuring automatic retries with capped exponential backoff (`scheduleMongoRetry`) and deterministic conflict resolution.
 - **Gradual React migration**: The existing high-performance JavaScript/CSS UI is served at `/legacy/index.html` within the Next.js App Router shell to guarantee continuous feature stability while migrating.
 - **Multi-tenant isolation**: Every database query, update, and local storage key is scoped to the authenticated `userId`.
 - **Privacy-safe diagnostics**: Error telemetry only accepts allow-listed error codes without logging passwords, tokens, or personal reflections.
